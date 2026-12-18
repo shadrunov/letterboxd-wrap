@@ -38,7 +38,7 @@
 {% macro breakdown(title,fields,style) %}
 <section class="yir-block">{{ heading(title,modes) }}
 {% for mode in [0,1] %}<div class="panel {{ style }}" {% if mode %}hidden{% endif %}>
-{% for field in fields %}<div><h4>{{ field }}</h4>
+{% for field in fields %}<div><h4>{{ 'Mini-themes' if field=='Nanogenres' else field }}</h4>
 {% for row in s.ranked[field][mode] %}<div class="rank" data-tip="{{ row.name }} · {{ row.value }} {{ '★' if mode else 'films' }}"><span>{{ row.name }}</span><b style="--w:{{ row.width }}%;--n:{{ loop.index0 }}">{{ row.value }}</b></div>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</div>{% endfor %}</section>
 {% endmacro %}
@@ -62,6 +62,12 @@
 </div>{% endfor %}</section>{% endfor %}
 {{ breakdown("Crew & studios",["Writers","Editors","Cinematography","Composers","Studios"],"crew") }}
 <section class="yir-block">{{ heading("World map") }}
-<svg viewBox="0 0 1080 465" aria-label="Production countries">{% for country in world %}{% set n=s.countries[country] or 0 %}<path d="{{ world[country] }}" fill="{{ '#00b548' if n>=25 else '#008c51' if n>=5 else '#21674b' if n else '#2c3440' }}"><title>{{ country }} · {{ n }} films</title></path>{% endfor %}</svg></section>
+<svg viewBox="0 0 1080 465" aria-label="Production countries">{% for country in world %}{% set n=s.countries[country] or 0 %}<path d="{{ world[country] }}" fill="{{ '#00b548' if n>=25 else '#008c51' if n>=5 else '#21674b' if n else '#2c3440' }}"><title>{{ country }} · {{ n }} films</title></path>{% endfor %}
+{% for country,x,y in [["Hong Kong",882.5,185],["Singapore",851.5,248]] %}
+{% if s.countries[country] %}<circle cx="{{ x }}" cy="{{ y }}" r="3" fill="#00e054"><title>{{ country }} · {{ s.countries[country] }} films</title></circle>{% endif %}
+{% endfor %}</svg>
+<details><summary>All production countries ({{ s.countries|length }})</summary>
+<div class="country-list">{% for country in s.countries %}<div>{{ country }} <b>{{ s.countries[country] }}</b></div>{% endfor %}</div></details>
+</section>
 </main><footer>Independent project · Full library {{ updated }}{% if checked %} · Diary feed checked {{ checked }}{% endif %}{% if s.unknown %} · {{ s.unknown }} missing runtimes{% endif %} · Map by Natural Earth · <a href="./{{ year or 'index' }}.json">Stats JSON</a> · <a href="https://github.com/shadrunov/letterboxd-wrap">Source & methodology</a></footer>
 </body></html>

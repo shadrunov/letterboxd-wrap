@@ -55,8 +55,6 @@ small{display:block;color:#789;font-size:14px;letter-spacing:normal;font-weight:
 .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
 .themes h4,.crew h4{color:#89a;font-size:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:400;margin:0 0 15px}
 .themes .rank,.crew .rank{border-bottom:1px solid #2c3440;font-size:15px;height:36px;gap:10px}
-.themes>div:nth-child(2) h4{font-size:0}
-.themes>div:nth-child(2) h4:after{content:'Mini-themes';font-size:14px}
 .rings,.collections{grid-template-columns:repeat(4,1fr);text-align:center;color:#fff}
 .rings a{aspect-ratio:1;margin:6%;border-radius:50%;background:conic-gradient(#63b7f1 var(--p),#303940 0);padding:4.7%}
 .rings a:hover{background:#00e054}
@@ -106,3 +104,8 @@ hr{display:none}
 .yir-scoped-components .yir-block{margin-bottom:55px}
 }
 .yir-member-subtitle .avatar img{display:block;object-fit:cover}
+summary{cursor:pointer;text-align:center;margin:15px auto}
+summary:hover{color:var(--blue)}
+.country-list{columns:3 210px;column-gap:32px}
+.country-list div{border-bottom:1px solid #2c3440;padding:7px 0;break-inside:avoid}
+.country-list b{float:right;color:#def}
