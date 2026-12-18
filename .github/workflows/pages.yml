@@ -2,9 +2,6 @@ name: Film statistics
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 5 * * *'
-  workflow_dispatch:
 permissions:
   contents: write
   pages: write
@@ -22,7 +19,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - name: Refresh public film data
-        if: github.event_name != 'push'
         run: |
           curl -fsSL https://github.com/lexiforest/curl-impersonate/releases/download/v2.4.2/curl-impersonate-v2.4.2.x86_64-linux-gnu.tar.gz -o "$RUNNER_TEMP/client.tar.gz"
           echo "e188d0f777afe0f084371d51363fc5afa75d4131855b4cd465ff2ac5712829c3  $RUNNER_TEMP/client.tar.gz" | sha256sum -c -
@@ -36,13 +32,12 @@ jobs:
       - name: Bundle portrait thumbnails and generate reports
         run: cargo run --locked -- bundle
       - name: Save updated public data
-        if: github.event_name != 'push' && github.ref == 'refs/heads/main'
         run: |
           git add data
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update public film data [skip ci]"
+          git commit -m "Update public film data [skip ci]" -m "Co-authored-by: Codex <noreply@openai.com>"
           git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
