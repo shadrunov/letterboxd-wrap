@@ -191,39 +191,6 @@ fn metadata(doc: &Html) -> Result<V> {
     }
     Ok(out)
 }
-pub fn portraits(users: &[&str]) -> Result<()> {
-    let cat = read("catalogue")?;
-    let mut photos = read("portraits").unwrap_or(json!({}));
-    for u in users {
-        let member = read(u)?;
-        for key in ["Cast", "Directors"] {
-            let mut counts = BTreeMap::new();
-            for s in member["films"].as_object().unwrap().keys() {
-                for p in array(&cat[s][key]) {
-                    let name = text(p);
-                    let path = text(&cat[s]["people"][name]);
-                    if !path.is_empty() {
-                        *counts.entry((name, path)).or_insert(0) += 1;
-                    }
-                }
-            }
-            let mut rows: Vec<_> = counts.into_iter().collect();
-            rows.sort_by_key(|r| std::cmp::Reverse(r.1));
-            for ((name, path), _) in rows.into_iter().take(15) {
-                if photos.get(name).is_some() {
-                    continue;
-                }
-                if let Ok(doc) = get(path) {
-                    photos[name] = json!(
-                        attr(doc.root_element(), ".contributor-image img", "data-image").ok()
-                    );
-                }
-            }
-            save("portraits", &photos)?;
-        }
-    }
-    Ok(())
-}
 fn list(url: &str) -> Result<V> {
     let mut items = BTreeSet::new();
     pages(
@@ -264,7 +231,7 @@ pub fn sync(users: &[&str]) -> Result<()> {
     if incremental {
         return Ok(());
     }
-    portraits(users)?;
+
     let mut lists = read("lists")?;
     for entry in array(&load("lists.json")?) {
         let url = text(&entry[0]);
@@ -324,13 +291,6 @@ pub fn nano() -> Result<()> {
     let mut cat = read("catalogue")?;
     let mut jobs = vec![];
     for (slug, film) in cat.as_object_mut().unwrap() {
-        if film.get("MiniThemes").is_none() {
-            film["MiniThemes"] = film
-                .as_object_mut()
-                .unwrap()
-                .remove("Nanogenres")
-                .unwrap_or(json!([]));
-        }
         if film.get("Nanogenres").is_none() {
             jobs.push(slug.clone());
         }
@@ -345,7 +305,7 @@ pub fn nano() -> Result<()> {
     }
     Ok(())
 }
-pub fn faces(users: &[&str]) -> Result<()> {
+pub fn portraits(users: &[&str]) -> Result<()> {
     let mut photos = read("portraits")?;
     let mut jobs = BTreeMap::new();
     for u in users {
@@ -359,7 +319,7 @@ pub fn faces(users: &[&str]) -> Result<()> {
                 for p in array(&stats["ranked"][key]).iter().flat_map(array) {
                     let name = text(&p["name"]);
                     let path = text(&p["url"]);
-                    if !path.is_empty() && photos[name].is_null() {
+                    if !path.is_empty() && photos.get(name).is_none() {
                         jobs.insert(path.to_owned(), name.to_owned());
                     }
                 }
@@ -370,7 +330,15 @@ pub fn faces(users: &[&str]) -> Result<()> {
     for batch in urls.chunks(40) {
         for (url, img) in parallel(batch, |url| {
             let doc = get(url)?;
-            Ok(attr(doc.root_element(), ".contributor-image img", "data-image")?.to_owned())
+            ensure!(
+                doc.select(&sel("body.screen-contributor")).next().is_some(),
+                "unexpected contributor page"
+            );
+            Ok(
+                attr(doc.root_element(), ".contributor-image img", "data-image")
+                    .ok()
+                    .map(str::to_owned),
+            )
         }) {
             photos[&jobs[&url]] = json!(img);
         }

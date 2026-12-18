@@ -16,7 +16,25 @@ Rust generates static all-time and calendar-year reports, with a matching JSON f
 
 All-time film counts use distinct public watched films. Hours count each film at least once plus additional diary viewings. Year reports use only that year's diary and its latest entry per film for ratings. Unknown runtimes are omitted. Streaks count consecutive Monday–Sunday weeks with a viewing. The diary chart uses months on year pages. Ratings exclude unrated films.
 
-The three highest-rated decades require ten rated films each (three on year pages). Genre, production country and primary language rankings require four ratings, other group averages three. Cast and crew are grouped by display name. Public themes and mini-themes are available in place of proprietary Nanogenres. Collection progress uses the union of public related film links for groups of at least three, so large or unreleased collections can differ. The map uses present-day borders and matching country names. Historic film countries still count in totals. These are independent calculations and can differ from Letterboxd.
+### Rankings
+
+Wrap computes the tables from the public library and diary. The reference stats page states the four-rating minimum for genres, countries and languages and the three-rating minimum for themes and Nanogenres. The other cutoffs and tie rules below are local choices.
+
+| Section | How Wrap orders the results |
+| --- | --- |
+| Most watched films | Number of diary entries for each film, starting at two. Show up to 36. |
+| Cast, directors and crew | Most Watched counts distinct films per display name. Highest Rated averages the member’s ratings across at least three distinct rated films. People with the same name can be combined. |
+| Genres, countries and languages | Count every genre and country but only the first language. Highest Rated needs four distinct rated films. |
+| Themes and Nanogenres | Combine broad and detailed themes in the Themes column. Count each Nanogenre listed on the film’s [Nanogenres page](https://letterboxd.com/film/parasite-2019/nanogenres/) once per film. Highest Rated needs three distinct rated films. |
+| Decades | Average at least ten rated films for all-time reports or three for annual reports. Show the top three decades with up to 20 top-rated posters each. |
+| Rated higher or lower | Subtract the cached community average from the member’s rating. Show up to 12 of the largest differences in each direction. |
+| Collections | Use the union of public related-film links. Include groups of at least three titles with at most one unwatched. Sort by watched count. Large or unreleased collections can differ from Letterboxd. |
+
+For the top ten grouped results, equal averages favor more watched titles, then names in ascending order. Rewatches do not add extra weight to group averages. The map uses present-day borders. The full country list also includes historical countries.
+
+### Source coverage
+
+Run `cargo run --locked -- nano` to fill missing Nanogenres in the catalogue. A confirmed empty page contributes no labels. Failed pages are retried on the next sync. Run `cargo run --locked -- portraits` after building to look up people listed in both ranking tabs across all years. A missing photo falls back to the person's initial. Both lookups run during sync.
 
 ## Sources
 

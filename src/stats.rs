@@ -168,13 +168,15 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
         }
         for key in FIELDS {
             let field = groups.entry(key).or_default();
-            let names = array(&info[key]);
-            let items = if key == "Languages" {
-                &names[..names.len().min(1)]
+            // The public Themes page includes broad and more specific themes.
+            let extra = if key == "Themes" {
+                array(&info["MiniThemes"])
             } else {
-                names
+                &[]
             };
-            for name in items.iter().filter_map(V::as_str).collect::<BTreeSet<_>>() {
+            let names = array(&info[key]).iter().chain(extra).filter_map(V::as_str);
+            let limit = if key == "Languages" { 1 } else { usize::MAX };
+            for name in names.take(limit).collect::<BTreeSet<_>>() {
                 field.entry(name).or_default().add(s, r);
             }
         }
@@ -351,4 +353,17 @@ mod tests {
         assert_eq!(y["totals"][0][0], 1);
         assert_eq!(y["films"]["a"]["rating"], 3.0);
     }
+}
+
+#[test]
+fn themes_and_nanogenres_are_separate() {
+    let member = json!({"diary":[],"films":{"a":{"rating":4},"b":{"rating":3},"c":{"rating":5}}});
+    let film =
+        json!({"Themes":["Drama"],"MiniThemes":["Drama","Dark comedy"],"Nanogenres":["A, B, C"]});
+    let cat = json!({"a":film,"b":film,"c":film});
+    let s = calculate(&member, &cat, "", &json!({})).unwrap();
+    assert_eq!(array(&s["ranked"]["Themes"][0]).len(), 2);
+    assert_eq!(s["ranked"]["Themes"][0][0]["count"], 3);
+    assert_eq!(s["ranked"]["Nanogenres"][1][0]["name"], "A, B, C");
+    assert_eq!(s["ranked"]["Nanogenres"][1][0]["value"], "4.00");
 }

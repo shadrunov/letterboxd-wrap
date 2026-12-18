@@ -38,12 +38,12 @@
 {% macro breakdown(title,fields,style) %}
 <section class="yir-block">{{ heading(title,modes) }}
 {% for mode in [0,1] %}<div class="panel {{ style }}" {% if mode %}hidden{% endif %}>
-{% for field in fields %}<div><h4>{{ 'Mini-themes' if field=='Nanogenres' else field }}</h4>
+{% for field in fields %}<div><h4>{{ field }}</h4>
 {% for row in s.ranked[field][mode] %}<div class="rank" data-tip="{{ row.name }} · {{ row.value }} {{ '★' if mode else 'films' }}"><span>{{ row.name }}</span><b style="--w:{{ row.width }}%;--n:{{ loop.index0 }}">{{ row.value }}</b></div>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</div>{% endfor %}</section>
 {% endmacro %}
 {{ breakdown("Genres, countries & languages",["Genres","Countries","Languages"],"genres") }}
-{{ breakdown("Themes & mini-themes",["Themes","Nanogenres"],"themes") }}
+{{ breakdown("Themes & Nanogenres®",["Themes","Nanogenres"],"themes") }}
 <section class="yir-block">{{ heading("List progress") }}<div class="rings">
 {% for l in s.progress %}<a href="https://letterboxd.com{{ l.url }}" style="--p:{{ l.percent }}%"><div><span>{{ l.name }}</span><strong>{{ l.percent }}%</strong><small>{{ l.seen }} of {{ l.total }}</small></div></a>{% endfor %}
 </div></section>
