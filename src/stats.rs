@@ -313,7 +313,7 @@ pub fn build(users: &[&str]) -> Result<()> {
     fs::write(
         "_site/index.html",
         format!(
-            "<meta charset=utf-8><meta http-equiv=refresh content='0;url=./{0}/'><a href='./{0}/'>A Life in Film</a>",
+            "<meta charset=utf-8><link rel=icon type='image/svg+xml' href='favicon.svg'><meta http-equiv=refresh content='0;url=./{0}/'><a href='./{0}/'>A Life in Film</a>",
             users[0]
         ),
     )?;
