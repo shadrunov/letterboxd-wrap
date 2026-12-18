@@ -1,3 +1,4 @@
+@font-face{font-family:Inter;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:TiemposTextWeb;src:url(TiemposTextWeb-Semibold.woff2)format("woff2");font-weight:700;font-style:normal}
 @font-face{font-family:GraphikWeb;src:url(Graphik-Light-Web.woff2)format("woff2");font-weight:300;font-style:normal}
 @font-face{font-family:GraphikWeb;src:url(Graphik-Regular-Web.woff2)format("woff2");font-weight:400;font-style:normal}
@@ -11,12 +12,8 @@ a:hover,button:hover,button[aria-pressed=true i],a[aria-current]{color:var(--blu
 [hidden],#tip:empty{display:none!important}
 .mast nav,.yir-block{width:min(950px,94%)!important}
 .mast nav{height:72px;margin:auto;display:flex;align-items:center;gap:22px;color:#a6b5c5;text-transform:uppercase;font-size:13px;font-weight:700;letter-spacing:.07em}
-.brand{font-size:30px;font-weight:700;color:#fff;text-transform:none;letter-spacing:-1.3px;display:flex;align-items:center;margin-right:auto}
+.brand{font:800 29px/1.5 Inter,sans-serif;color:#f0f3f5;text-transform:none;letter-spacing:-1.5px;margin-right:auto}
 
-.brand i,.brand i:before,.brand i:after{width:21px;height:21px;border-radius:50%;display:block}
-.brand i{background:#00e054;position:relative;margin:0 28px 0 18px}
-.brand i:before,.brand i:after{content:'';position:absolute;left:-18px;background:#ff8000;mix-blend-mode:screen}
-.brand i:after{left:18px;background:var(--blue)}
 .yir-member-header{isolation:isolate;background:linear-gradient(#21272e,transparent 90%)}
 .yir-member-header .grid{opacity:.9}
 .yir-member-header.-all-time .constraint{max-width:84%}
@@ -83,7 +80,6 @@ footer{padding:32px 16px;text-align:center;font-size:13px;background:#1e242a;lin
 footer a{color:#cde}
 @media(max-width:850px){
 .mast nav{flex-wrap:wrap;height:auto;justify-content:center;padding:14px 0;gap:12px;font-size:11px}
-.brand{font-size:24px}
 .external{display:none}
 .yir-member-header .constraint:before{padding-top:260px}
 .yir-member-header.-all-time .yir-member-title{padding-top:76px}
