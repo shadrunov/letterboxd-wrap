@@ -1,3 +1,4 @@
+mod feed;
 mod import;
 mod stats;
 use anyhow::{Context, Result, ensure};

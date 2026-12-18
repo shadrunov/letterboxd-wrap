@@ -286,7 +286,7 @@ pub fn build(users: &[&str]) -> Result<()> {
         for year in std::iter::once("").chain(years.iter().copied()) {
             let stats = calculate(&m, &cat, year, &lists)?;
             let page = if year.is_empty() { "index" } else { year };
-            let html=env.get_template("page.html")?.render(context!{user,users,year,years,name=>m["name"],avatar=>m["avatar"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
+            let html=env.get_template("page.html")?.render(context!{user,users,year,years,name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
             fs::write(format!("_site/{user}/{page}.html"), html)?;
             fs::write(
                 format!("_site/{user}/{page}.json"),

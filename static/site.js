@@ -24,3 +24,6 @@ document.addEventListener('pointermove',e=>{
   tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-12)+'px';
 });
 document.addEventListener('scroll',()=>tip.hidden=true);
+for(const number of document.querySelectorAll('.statistic .value')){
+  if(/^\d+$/.test(number.textContent)) number.textContent=Number(number.textContent).toLocaleString('en-US');
+}

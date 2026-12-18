@@ -63,5 +63,5 @@
 {{ breakdown("Crew & studios",["Writers","Editors","Cinematography","Composers","Studios"],"crew") }}
 <section class="yir-block">{{ heading("World map") }}
 <svg viewBox="0 0 1080 465" aria-label="Production countries">{% for country in world %}{% set n=s.countries[country] or 0 %}<path d="{{ world[country] }}" fill="{{ '#00b548' if n>=25 else '#008c51' if n>=5 else '#21674b' if n else '#2c3440' }}"><title>{{ country }} · {{ n }} films</title></path>{% endfor %}</svg></section>
-</main><footer>Independent project · Public Letterboxd data from {{ updated }}{% if s.unknown %} · {{ s.unknown }} missing runtimes{% endif %} · Map by Natural Earth · <a href="./{{ year or 'index' }}.json">Stats JSON</a> · <a href="https://github.com/shadrunov/letterboxd-wrap">Source & methodology</a></footer>
+</main><footer>Independent project · Full library {{ updated }}{% if checked %} · Diary feed checked {{ checked }}{% endif %}{% if s.unknown %} · {{ s.unknown }} missing runtimes{% endif %} · Map by Natural Earth · <a href="./{{ year or 'index' }}.json">Stats JSON</a> · <a href="https://github.com/shadrunov/letterboxd-wrap">Source & methodology</a></footer>
 </body></html>

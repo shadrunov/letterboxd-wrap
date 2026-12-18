@@ -240,7 +240,17 @@ fn list(url: &str) -> Result<V> {
     Ok(json!(items))
 }
 pub fn sync(users: &[&str]) -> Result<()> {
-    members(users)?;
+    let mut incremental = false;
+    for u in users {
+        match member(u) {
+            Ok(m) => save(u, &m)?,
+            Err(e) => {
+                eprintln!("Full library unavailable: {e}. Checking RSS.");
+                feed::refresh(u)?;
+                incremental = true;
+            }
+        }
+    }
     let mut cat = read("catalogue")?;
     for u in users {
         for slug in read(u)?["films"].as_object().unwrap().keys() {
@@ -250,6 +260,9 @@ pub fn sync(users: &[&str]) -> Result<()> {
         }
     }
     save("catalogue", &cat)?;
+    if incremental {
+        return Ok(());
+    }
     portraits(users)?;
     let mut lists = read("lists")?;
     for entry in array(&load("lists.json")?) {

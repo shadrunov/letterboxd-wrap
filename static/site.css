@@ -105,3 +105,4 @@ hr{display:none}
 .rings small{font-size:12px}
 .yir-scoped-components .yir-block{margin-bottom:55px}
 }
+.yir-member-subtitle .avatar img{display:block;object-fit:cover}
