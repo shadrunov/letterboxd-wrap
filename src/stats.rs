@@ -265,7 +265,15 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
 pub fn build(users: &[&str]) -> Result<()> {
     let cat = read("catalogue")?;
     let lists = read("lists")?;
-    let photos = read("portraits").unwrap_or(json!({}));
+    let mut photos = read("portraits")?;
+    for photo in photos.as_object_mut().context("portrait map")?.values_mut() {
+        if let Some(name) = text(photo).rsplit('/').next()
+            && !name.is_empty()
+            && std::path::Path::new(&format!("_site/people/{name}")).is_file()
+        {
+            *photo = json!(format!("../people/{name}"));
+        }
+    }
     let world = load("world.json")?;
     fs::create_dir_all("_site")?;
     for f in fs::read_dir("static")? {

@@ -162,7 +162,7 @@ fn metadata(doc: &Html) -> Result<V> {
         ("Countries", "films/country"),
         ("Languages", "films/language"),
         ("Themes", "films/theme"),
-        ("Nanogenres", "films/mini-theme"),
+        ("MiniThemes", "films/mini-theme"),
         ("Writers", "writer"),
         ("Cinematography", "cinematography"),
         ("Composers", "composer"),
@@ -260,6 +260,7 @@ pub fn sync(users: &[&str]) -> Result<()> {
         }
     }
     save("catalogue", &cat)?;
+    nano()?;
     if incremental {
         return Ok(());
     }
@@ -273,6 +274,157 @@ pub fn sync(users: &[&str]) -> Result<()> {
         }
     }
     save("lists", &lists)
+}
+
+fn parallel<T: Send>(
+    jobs: &[String],
+    fetch: impl Fn(&str) -> Result<T> + Sync,
+) -> Vec<(String, T)> {
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..5)
+            .map(|offset| {
+                let fetch = &fetch;
+                scope.spawn(move || {
+                    jobs.iter()
+                        .skip(offset)
+                        .step_by(5)
+                        .filter_map(|s| match fetch(s) {
+                            Ok(item) => Some((s.clone(), item)),
+                            Err(e) => {
+                                eprintln!("{s}: {e}");
+                                None
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|t| t.join().unwrap())
+            .collect()
+    })
+}
+
+fn labels(doc: &Html) -> Result<Vec<String>> {
+    let names = doc
+        .select(&sel("h2 a[href^='/films/nanogenre/']"))
+        .map(|a| a.text().collect::<String>().trim().to_owned())
+        .collect::<Vec<_>>();
+    ensure!(
+        !names.is_empty()
+            || doc
+                .select(&sel("h3._sr-only"))
+                .any(|a| a.text().any(|s| s.trim() == "Nanogenres")),
+        "missing Nanogenres page"
+    );
+    Ok(names)
+}
+pub fn nano() -> Result<()> {
+    let mut cat = read("catalogue")?;
+    let mut jobs = vec![];
+    for (slug, film) in cat.as_object_mut().unwrap() {
+        if film.get("MiniThemes").is_none() {
+            film["MiniThemes"] = film
+                .as_object_mut()
+                .unwrap()
+                .remove("Nanogenres")
+                .unwrap_or(json!([]));
+        }
+        if film.get("Nanogenres").is_none() {
+            jobs.push(slug.clone());
+        }
+    }
+    for (i, batch) in jobs.chunks(50).enumerate() {
+        let results = parallel(batch, |s| labels(&get(&format!("/film/{s}/nanogenres/"))?));
+        println!("batch {i}: {} of {}", results.len(), batch.len());
+        for (slug, values) in results {
+            cat[slug]["Nanogenres"] = json!(values);
+        }
+        save("catalogue", &cat)?;
+    }
+    Ok(())
+}
+pub fn faces(users: &[&str]) -> Result<()> {
+    let mut photos = read("portraits")?;
+    let mut jobs = BTreeMap::new();
+    for u in users {
+        for entry in fs::read_dir(format!("_site/{u}"))? {
+            let file = entry?.path();
+            if !file.to_string_lossy().ends_with(".json") {
+                continue;
+            }
+            let stats = load(file.to_str().unwrap())?;
+            for key in ["Cast", "Directors"] {
+                for p in array(&stats["ranked"][key]).iter().flat_map(array) {
+                    let name = text(&p["name"]);
+                    let path = text(&p["url"]);
+                    if !path.is_empty() && photos[name].is_null() {
+                        jobs.insert(path.to_owned(), name.to_owned());
+                    }
+                }
+            }
+        }
+    }
+    let urls = jobs.keys().cloned().collect::<Vec<_>>();
+    for batch in urls.chunks(40) {
+        for (url, img) in parallel(batch, |url| {
+            let doc = get(url)?;
+            Ok(attr(doc.root_element(), ".contributor-image img", "data-image")?.to_owned())
+        }) {
+            photos[&jobs[&url]] = json!(img);
+        }
+        save("portraits", &photos)?;
+        println!("{} portraits", photos.as_object().unwrap().len());
+    }
+    Ok(())
+}
+
+// Serve thumbnails from Pages so readers never have to reach TMDB.
+pub fn bundle_photos() -> Result<()> {
+    let photos = read("portraits")?;
+    fs::create_dir_all("_site/people")?;
+    let files: BTreeSet<_> = photos
+        .as_object()
+        .unwrap()
+        .values()
+        .filter_map(|v| text(v).strip_prefix("https://image.tmdb.org/t/p/w500/"))
+        .filter(|f| {
+            f.ends_with(".jpg")
+                && f.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'.' || c == b'-' || c == b'_')
+        })
+        .map(str::to_owned)
+        .collect();
+    let pending = files
+        .iter()
+        .filter(|f| !std::path::Path::new(&format!("_site/people/{f}")).exists())
+        .cloned()
+        .collect::<Vec<_>>();
+    let saved = parallel(&pending, |file| {
+        let out = Command::new("curl")
+            .args([
+                "-fsSL",
+                "--retry",
+                "2",
+                "--max-time",
+                "20",
+                &format!("https://image.tmdb.org/t/p/w185/{file}"),
+            ])
+            .output()?;
+        ensure!(
+            out.status.success()
+                && out.stdout.starts_with(&[255, 216, 255])
+                && out.stdout.ends_with(&[255, 217]),
+            "unavailable portrait"
+        );
+        fs::write(format!("_site/people/{file}"), out.stdout)?;
+        Ok(())
+    });
+    let count = files.len() - pending.len() + saved.len();
+    println!("{count}/{} portrait thumbnails ready", files.len());
+    ensure!(count > 0 || files.is_empty(), "no portraits available");
+    Ok(())
 }
 
 #[cfg(test)]
@@ -292,5 +444,15 @@ mod tests {
     fn half_stars() {
         let doc = Html::parse_fragment("<span class='rating rated-7'></span>");
         assert_eq!(rating(doc.root_element()), Some(3.5));
+    }
+
+    #[test]
+    fn nanogenres_are_not_mini_themes() {
+        let doc = Html::parse_document(
+            r#"<h2><a href="/films/mini-theme/a/">Mini</a></h2>
+        <h2><a href="/films/nanogenre/a-b-c/by/best-match/">A, B, C</a></h2>"#,
+        );
+        assert_eq!(labels(&doc).unwrap(), ["A, B, C"]);
+        assert!(labels(&Html::parse_document("<html>challenge</html>")).is_err());
     }
 }

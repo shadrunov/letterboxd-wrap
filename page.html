@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css">
 <script defer src="../site.js"></script>
 </head><body>
-<div class="mast"><nav><a class="brand" href="../"><i></i>Letterboxd <small>Wrap</small></a>
-{% for u in users %}<a href="../{{ u }}/" {% if u==user %}aria-current="page"{% endif %}>{{ u }}</a>{% endfor %}
+<div class="mast"><nav><a class="brand" href="../"><i></i>Wrap</a>
+<details class="accounts"><summary>Accounts</summary><div>{% for u in users %}<a href="../{{ u }}/" {% if u==user %}aria-current="page"{% endif %}>{{ u }}</a>{% endfor %}</div></details>
 <a class="external" href="https://letterboxd.com/{{ user }}/films/">Films</a><a class="external" href="https://letterboxd.com/{{ user }}/diary/">Diary</a></nav></div>
 <main class="yir-scoped-components">
 <header class="yir-member-header -all-time">
@@ -58,7 +58,7 @@
 </div></section>{% endif %}{% endfor %}
 {% for key in ["Cast","Directors"] %}<section class="yir-block">{{ heading(key,modes) }}
 {% for mode in [0,1] %}<div class="panel people" {% if mode %}hidden{% endif %}>
-{% for p in s.ranked[key][mode] %}<a {% if p.url %}href="https://letterboxd.com{{ p.url }}"{% endif %}><div>{% if photos[p.name] %}<img loading="lazy" src="{{ photos[p.name] }}" alt="">{% else %}★{% endif %}</div>{{ p.name }}<small>{{ p.value }} {{ '★' if mode else 'films' }}</small></a>{% else %}<small>No qualifying films</small>{% endfor %}
+{% for p in s.ranked[key][mode] %}<a {% if p.url %}href="https://letterboxd.com{{ p.url }}"{% endif %}><div class="portrait"><span aria-hidden="true">{{ p.name|first }}</span>{% if photos[p.name] %}<img loading="lazy" src="{{ photos[p.name] }}" alt="">{% endif %}</div>{{ p.name }}<small>{{ p.value }} {{ '★' if mode else 'films' }}</small></a>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</section>{% endfor %}
 {{ breakdown("Crew & studios",["Writers","Editors","Cinematography","Composers","Studios"],"crew") }}
 <section class="yir-block">{{ heading("World map") }}

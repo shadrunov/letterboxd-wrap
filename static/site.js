@@ -27,3 +27,17 @@ document.addEventListener('scroll',()=>tip.hidden=true);
 for(const number of document.querySelectorAll('.statistic .value')){
   if(/^\d+$/.test(number.textContent)) number.textContent=Number(number.textContent).toLocaleString('en-US');
 }
+const accounts=document.querySelector('.accounts');
+document.addEventListener('click',event=>{
+  if(!accounts.contains(event.target))accounts.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&accounts.open){
+    accounts.open=false;
+    accounts.querySelector('summary').focus();
+  }
+});
+for(const image of document.querySelectorAll('.portrait img')){
+  image.onerror=()=>image.remove();
+  if(image.complete&&!image.naturalWidth)image.remove();
+}

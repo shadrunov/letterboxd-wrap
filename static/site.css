@@ -1,4 +1,8 @@
-:root{color-scheme:dark;--font-stack-graphik:"Helvetica Neue",Arial,sans-serif;--font-stack-tiempos-text:Georgia,"Times New Roman",serif;--blue:#40bcf4}
+@font-face{font-family:TiemposTextWeb;src:url(TiemposTextWeb-Semibold.woff2)format("woff2");font-weight:700;font-style:normal}
+@font-face{font-family:GraphikWeb;src:url(Graphik-Light-Web.woff2)format("woff2");font-weight:300;font-style:normal}
+@font-face{font-family:GraphikWeb;src:url(Graphik-Regular-Web.woff2)format("woff2");font-weight:400;font-style:normal}
+@font-face{font-family:GraphikWeb;src:url(Graphik-Semibold-Web.woff2)format("woff2");font-weight:700;font-style:normal}
+:root{color-scheme:dark;--font-stack-graphik:GraphikWeb,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans",Meiryo,sans-serif;--font-stack-tiempos-text:TiemposTextWeb,Georgia,serif;--blue:#40bcf4}
 *{box-sizing:border-box}
 body{margin:0;background:#14181c;color:#9ab;font:15px var(--font-stack-graphik)}
 a,button{color:inherit;text-decoration:none}
@@ -7,8 +11,8 @@ a:hover,button:hover,button[aria-pressed=true i],a[aria-current]{color:var(--blu
 [hidden],#tip:empty{display:none!important}
 .mast nav,.yir-block{width:min(950px,94%)!important}
 .mast nav{height:72px;margin:auto;display:flex;align-items:center;gap:22px;color:#a6b5c5;text-transform:uppercase;font-size:13px;font-weight:700;letter-spacing:.07em}
-.brand{font-size:30px;font-weight:900;color:#fff;text-transform:none;letter-spacing:-1.3px;display:flex;align-items:center;margin-right:auto}
-.brand small{color:#89a;font-size:20px;margin:6px 0 0 6px}
+.brand{font-size:30px;font-weight:700;color:#fff;text-transform:none;letter-spacing:-1.3px;display:flex;align-items:center;margin-right:auto}
+
 .brand i,.brand i:before,.brand i:after{width:21px;height:21px;border-radius:50%;display:block}
 .brand i{background:#00e054;position:relative;margin:0 28px 0 18px}
 .brand i:before,.brand i:after{content:'';position:absolute;left:-18px;background:#ff8000;mix-blend-mode:screen}
@@ -79,7 +83,7 @@ footer{padding:32px 16px;text-align:center;font-size:13px;background:#1e242a;lin
 footer a{color:#cde}
 @media(max-width:850px){
 .mast nav{flex-wrap:wrap;height:auto;justify-content:center;padding:14px 0;gap:12px;font-size:11px}
-.brand{width:100%;justify-content:center;font-size:24px}
+.brand{font-size:24px}
 .external{display:none}
 .yir-member-header .constraint:before{padding-top:260px}
 .yir-member-header.-all-time .yir-member-title{padding-top:76px}
@@ -109,3 +113,15 @@ summary:hover{color:var(--blue)}
 .country-list{columns:3 210px;column-gap:32px}
 .country-list div{border-bottom:1px solid #2c3440;padding:7px 0;break-inside:avoid}
 .country-list b{float:right;color:#def}
+.accounts{position:relative}
+.accounts summary{list-style:none;padding:10px 0;margin:0}
+.accounts summary::-webkit-details-marker{display:none}
+.accounts summary:after{content:"";display:inline-block;margin-left:7px;vertical-align:middle;border:5px solid transparent;border-top-color:currentColor;transform:translateY(3px)}
+.accounts[open] summary{color:#fff}
+.accounts div{position:absolute;right:0;top:100%;background:#345;padding:5px 0;z-index:5;box-shadow:0 6px 20px #0006;border-radius:4px}
+.accounts a{display:block;color:#def;padding:10px 18px;font-size:14px;letter-spacing:normal;text-transform:none;font-weight:400}
+.accounts a[aria-current]{color:#fff;font-weight:700}
+.accounts a:hover,.accounts a:focus-visible{background:#456}
+.people a .portrait{position:relative;font-size:36px;color:#89a;background:#28333e}
+.portrait img{position:absolute;inset:0;background:#28333e}
+.yir-member-header.-all-time .yir-member-title{letter-spacing:-.02em}

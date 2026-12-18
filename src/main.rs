@@ -42,9 +42,12 @@ fn main() -> Result<()> {
     match cmd.as_str() {
         "sync" => import::sync(&users)?,
         "members" => return import::members(&users),
+        "nano" => return import::nano(),
+        "faces" => return import::faces(&users),
         "portraits" => return import::portraits(&users),
+        "bundle" => import::bundle_photos()?,
         "build" => (),
-        _ => anyhow::bail!("expected build, members, portraits or sync"),
+        _ => anyhow::bail!("expected build, bundle, members, portraits, faces, nano or sync"),
     }
     stats::build(&users)
 }
