@@ -1,0 +1,8 @@
+<section class="yir-block">{{ heading("Breakdown") }}
+<div class="pies">{% for first,second,n,m in a.pies %}
+<div><div class="pie" style="--p:{{ 100*n/(n+m) }}%" data-tip="{{ first }} · {{ n }} / {{ second }} · {{ m }}"></div>
+<span>{{ first }} <b>{{ n }}</b></span><span>{{ second }} <b>{{ m }}</b></span></div>{% endfor %}</div>
+<div class="distribution"><div><div class="bars">{% for b in a.spread %}<a href="{{ scope }}rated/{{ loop.index/2 }}/" data-tip="{{ loop.index/2 }} ★ · {{ b.n }}" aria-label="{{ loop.index/2 }} stars · {{ b.n }}" style="--h:{{ b.height }}%"><i></i></a>{% endfor %}</div>
+<div class="axis stars"><span>½</span><span>★★★★★</span></div><h4>{{ year }} ratings</h4></div>
+<a href="{{ base }}watchlist/"><div class="watchlist"><div>{{ a.watched }}<small>Watched</small></div><div>{{ a.added }}<small>Added</small></div></div><h4>Watchlist</h4></a></div>
+</section>

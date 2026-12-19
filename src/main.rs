@@ -1,3 +1,5 @@
+mod annual;
+mod enrich;
 mod feed;
 mod import;
 mod stats;
@@ -35,18 +37,23 @@ fn main() -> Result<()> {
         !users.is_empty()
             && users.iter().all(
                 |u| u.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                    && !["lists", "catalogue", "portraits"].contains(u)
+                    && !["lists", "catalogue", "portraits", "recommendations"].contains(u)
             )
     );
     let cmd = std::env::args().nth(1).unwrap_or("build".into());
     match cmd.as_str() {
         "sync" => import::sync(&users)?,
         "members" => return import::members(&users),
+        "details" => return enrich::backfill(),
+        "missing" => return import::missing(&users),
+        "extras" => return import::extras(&users),
+        "events" => return import::events(&users),
+        "recommendations" => return import::recommendations(&users),
         "nano" => return import::nano(),
         "portraits" => return import::portraits(&users),
         "bundle" => import::bundle_photos()?,
         "build" => (),
-        _ => anyhow::bail!("expected build, bundle, members, portraits, nano or sync"),
+        _ => anyhow::bail!("unknown command {cmd}"),
     }
     stats::build(&users)?;
     if cmd == "sync" {

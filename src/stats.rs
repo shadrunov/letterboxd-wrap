@@ -21,18 +21,27 @@ impl<'a> Group<'a> {
         self.sum / self.rated.max(1) as f64
     }
 }
-fn streak(days: &BTreeMap<NaiveDate, usize>) -> usize {
+fn streak(days: &BTreeMap<NaiveDate, usize>) -> (usize, String) {
     let weeks: BTreeSet<_> = days
         .keys()
         .map(|d| (d.num_days_from_ce() - 1) / 7)
         .collect();
+    let mut start = 0;
     let (mut last, mut run, mut best) = (-2, 0, 0);
     for w in weeks {
         run = if w == last + 1 { run + 1 } else { 1 };
-        best = best.max(run);
+        if run > best {
+            best = run;
+            start = w - run as i32 + 1;
+        }
         last = w;
     }
-    best
+    let month = days
+        .keys()
+        .find(|d| (d.num_days_from_ce() - 1) / 7 == start)
+        .map(|d| d.format("%Y/%-m").to_string())
+        .unwrap_or_default();
+    (best, month)
 }
 fn chart(groups: &BTreeMap<i64, Group>, ratings: bool) -> V {
     let first = *groups.keys().next().unwrap_or(&0);
@@ -63,7 +72,7 @@ fn chart(groups: &BTreeMap<i64, Group>, ratings: bool) -> V {
     )
 }
 
-const FIELDS: [&str; 12] = [
+const FIELDS: [&str; 7] = [
     "Genres",
     "Countries",
     "Languages",
@@ -71,11 +80,6 @@ const FIELDS: [&str; 12] = [
     "Nanogenres",
     "Cast",
     "Directors",
-    "Writers",
-    "Cinematography",
-    "Composers",
-    "Editors",
-    "Studios",
 ];
 fn rankings(groups: &BTreeMap<&str, Group>, field: &str, rated: bool, cat: &V) -> V {
     let min = match field {
@@ -99,9 +103,15 @@ fn rankings(groups: &BTreeMap<&str, Group>, field: &str, rated: bool, cat: &V) -
             .then(b.1.films.len().cmp(&a.1.films.len()))
     });
     let max = rows.first().map_or(1., |r| value(r.1));
-    json!(rows.into_iter().take(10).map(|(&name,g)|{
- let url=&cat[g.films[0]]["people"][name];
- json!({"name":name,"url":url,"count":g.films.len(),"value":if rated{format!("{:.2}",g.mean())}else{g.films.len().to_string()},"width":(100.*value(g)/max).round().max(2.)})
+    json!(rows.into_iter().take(if FIELDS[..5].contains(&field){10}else{20}).map(|(&name,g)|{
+ let film=&cat[g.films[0]];
+ let url=&film["people"][name];
+ let path=match field{
+ "Nanogenres"=>format!("nanogenre/{}/",name.to_lowercase().replace(',',"").replace(' ',"-")),
+ "Cast"|"Directors" if url.is_string()=>format!("with/{}{}",text(url).trim_start_matches('/'),if field=="Cast"{"genre/-documentary/"}else{""}),
+ _=>text(&film["links"][field][name]).to_owned()
+ };
+ json!({"name":name,"url":url,"path":path,"count":g.films.len(),"value":if rated{format!("{:.2}",g.mean())}else{g.films.len().to_string()},"width":(100.*value(g)/max).round().max(2.)})
  }).collect::<Vec<_>>())
 }
 fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
@@ -109,6 +119,7 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
     let mut days = BTreeMap::new();
     let mut diary = BTreeMap::<i64, Group>::new();
     let mut views = BTreeMap::new();
+    let mut urls = BTreeMap::new();
     let mut latest = BTreeMap::new();
     for row in array(&member["diary"]) {
         let date = text(&row["date"]);
@@ -119,6 +130,7 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
         let slug = text(&row["slug"]);
         *days.entry(day).or_insert(0) += 1;
         *views.entry(slug).or_insert(0usize) += 1;
+        urls.entry(slug).or_insert(&row["url"]);
         latest.entry(slug).or_insert(row["rating"].as_f64());
         diary
             .entry(if year.is_empty() {
@@ -166,7 +178,10 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
             set.insert(s);
             set.extend(array(&info["related"]).iter().filter_map(V::as_str));
         }
-        for key in FIELDS {
+        for key in FIELDS.into_iter().chain(enrich::ROLES.iter().map(|r| r.0)) {
+            if key == "Cast" && array(&info["Genres"]).iter().any(|g| g == "Documentary") {
+                continue;
+            }
             let field = groups.entry(key).or_default();
             // The public Themes page includes broad and more specific themes.
             let extra = if key == "Themes" {
@@ -180,7 +195,7 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
                 field.entry(name).or_default().add(s, r);
             }
         }
-        films[s] = json!({"title":f["title"],"year":f["year"],"rating":r,"poster":info["poster"],"average":info["average"],"views":views.get(s)});
+        films[s] = json!({"url":urls.get(s),"title":f["title"],"year":f["year"],"rating":r,"poster":info["poster"],"average":info["average"],"views":views.get(s)});
     }
     let n = films.as_object().unwrap().len();
     ensure!(n > 0, "empty library");
@@ -252,21 +267,44 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
         collections.push(json!({"key":key,"name":key.replace('-', " "),"seen":watched.len(),"total":set.len(),"films":watched.into_iter().take(3).collect::<Vec<_>>()}));
     }
     collections.sort_by_key(|c| Reverse(c["seen"].as_u64()));
-    let totals = json!([
-        [n, "Films"],
-        [(minutes + 30) / 60, "Hours"],
-        [groups["Directors"].len(), "Directors"],
-        [countries.len(), "Countries"],
-        [format!("{}w", streak(&days)), "Longest Streak"],
-        [days.values().filter(|&&n| n >= 2).count(), "2+ Film Days"]
-    ]);
+    let (weeks, month) = streak(&days);
+    let annual = if year.is_empty() {
+        V::Null
+    } else {
+        annual::report(member, year, &films, cat, minutes)?
+    };
+    let country_paths: BTreeMap<_, _> = groups["Countries"]
+        .iter()
+        .map(|(name, g)| (name, &cat[g.films[0]]["links"]["Countries"][*name]))
+        .collect();
+    let totals = if !year.is_empty() {
+        annual["totals"].clone()
+    } else {
+        json!([
+            [n, "Films"],
+            [(minutes + 30) / 60, "Hours"],
+            [groups["Directors"].len(), "Directors"],
+            [countries.len(), "Countries"],
+            [format!("{weeks}w"), "Longest Streak"],
+            [days.values().filter(|&&n| n >= 2).count(), "2+ Film Days"]
+        ])
+    };
     Ok(
-        json!({"totals":totals,"unknown":unknown,"charts":[chart(&years,false),chart(&years,true),chart(&diary,false)],"decades":best,"ranked":ranked,"countries":countries,"progress":progress,"collections":collections,"posters":[repeated,high,low],"films":films}),
+        json!({"country_paths":country_paths,"annual":annual,"month":month,"totals":totals,"unknown":unknown,"charts":[chart(&years,false),chart(&years,true),chart(&diary,false)],"decades":best,"ranked":ranked,"countries":countries,"progress":progress,"collections":collections,"posters":[repeated,high,low],"films":films}),
     )
+}
+fn templates(env: &mut Environment) -> Result<()> {
+    env.add_template("page.html", include_str!("../page.html"))?;
+    env.add_template("pattern.html", include_str!("../pattern.html"))?;
+    env.add_template("annual.html", include_str!("../annual.html"))?;
+    env.add_template("breakdown.html", include_str!("../breakdown.html"))?;
+    env.add_template("highlights.html", include_str!("../highlights.html"))?;
+    Ok(())
 }
 pub fn build(users: &[&str]) -> Result<()> {
     let cat = read("catalogue")?;
     let lists = read("lists")?;
+    let pool = read("recommendations").unwrap_or_default();
     let mut photos = read("portraits")?;
     for photo in photos.as_object_mut().context("portrait map")?.values_mut() {
         if let Some(name) = text(photo).rsplit('/').next()
@@ -283,20 +321,43 @@ pub fn build(users: &[&str]) -> Result<()> {
         fs::copy(f.path(), std::path::Path::new("_site").join(f.file_name()))?;
     }
     let mut env = Environment::new();
-    env.add_template("page.html", include_str!("../page.html"))?;
-    env.add_template("pattern.html", include_str!("../pattern.html"))?;
+    templates(&mut env)?;
+    let mut account_years = BTreeMap::new();
     for user in users {
-        let m = read(user)?;
-        let dates: BTreeSet<_> = array(&m["diary"])
+        let member = read(user)?;
+        let years = array(&member["diary"])
             .iter()
-            .map(|v| &text(&v["date"])[..4])
+            .map(|d| text(&d["date"])[..4].to_owned())
+            .collect::<BTreeSet<_>>();
+        account_years.insert(*user, years);
+    }
+    for user in users {
+        let mut m = read(user)?;
+        m["extras"] = read(&format!("{user}-extras")).unwrap_or(V::Null);
+        let years: Vec<_> = account_years[user]
+            .iter()
+            .rev()
+            .map(String::as_str)
             .collect();
-        let years: Vec<_> = dates.into_iter().rev().collect();
         fs::create_dir_all(format!("_site/{user}"))?;
         for year in std::iter::once("").chain(years.iter().copied()) {
-            let stats = calculate(&m, &cat, year, &lists)?;
+            let mut stats = calculate(&m, &cat, year, &lists)?;
+            if !year.is_empty() {
+                let unseen = array(&pool[year]["order"])
+                    .iter()
+                    .map(text)
+                    .filter(|s| m["films"].get(*s).is_none())
+                    .take(16)
+                    .map(|s| {
+                        let mut film = pool[year]["films"][s].clone();
+                        film["slug"] = json!(s);
+                        film
+                    })
+                    .collect::<Vec<_>>();
+                stats["annual"]["unseen"] = json!(unseen);
+            }
             let page = if year.is_empty() { "index" } else { year };
-            let html=env.get_template("page.html")?.render(context!{user,users,year,years,name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
+            let html=env.get_template("page.html")?.render(context!{user,users,year,years,account_years,roles=>enrich::ROLES.iter().map(|r|r.0).collect::<Vec<_>>(),name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
             fs::write(format!("_site/{user}/{page}.html"), html)?;
             fs::write(
                 format!("_site/{user}/{page}.json"),
@@ -328,7 +389,7 @@ mod tests {
         let days = ["2023-12-31", "2024-01-01", "2024-01-02", "2024-01-15"]
             .map(|s| (s.parse().unwrap(), 1))
             .into();
-        assert_eq!(streak(&days), 2);
+        assert_eq!(streak(&days), (2, "2023/12".into()));
     }
     #[test]
     fn unique_films_and_repeated_diary_entries() {
@@ -350,7 +411,7 @@ mod tests {
         assert_eq!(s["charts"][1][0]["label"], "4.00 ★");
         assert_eq!(s["posters"][0], json!(["a"]));
         let y = calculate(&m, &cat, "2024", &json!({})).unwrap();
-        assert_eq!(y["totals"][0][0], 1);
+        assert_eq!(y["totals"][0][0], 2);
         assert_eq!(y["films"]["a"]["rating"], 3.0);
     }
 }
@@ -366,4 +427,54 @@ fn themes_and_nanogenres_are_separate() {
     assert_eq!(s["ranked"]["Themes"][0][0]["count"], 3);
     assert_eq!(s["ranked"]["Nanogenres"][1][0]["name"], "A, B, C");
     assert_eq!(s["ranked"]["Nanogenres"][1][0]["value"], "4.00");
+}
+
+#[test]
+fn documentaries_excluded_only_from_cast() {
+    let member = json!({"films":{"a":{},"b":{}},"diary":[]});
+    let film = json!({"Cast":["Sam"],"Directors":["Pat"],"people":{"Sam":"/actor/sam/","Pat":"/director/pat/"}});
+    let mut cat = json!({"a":film,"b":film});
+    cat["b"]["Genres"] = json!(["Documentary"]);
+    let s = calculate(&member, &cat, "", &json!({})).unwrap();
+    assert_eq!(s["ranked"]["Cast"][0][0]["count"], 1);
+    assert_eq!(
+        s["ranked"]["Cast"][0][0]["path"],
+        "with/actor/sam/genre/-documentary/"
+    );
+    assert_eq!(s["ranked"]["Directors"][0][0]["count"], 2);
+}
+
+#[test]
+fn report_links_and_sections() {
+    use scraper::{Html, Selector};
+    let mut env = Environment::new();
+    templates(&mut env).unwrap();
+    let m = json!({"films":{"a":{"year":2024,"rating":4}},"diary":[{"date":"2024-06-02","slug":"a","rating":4,"review":true}]});
+    for year in ["", "2024"] {
+        let stats = calculate(&m, &json!({"a":{"minutes":90}}), year, &json!({})).unwrap();
+        let html=env.get_template("page.html").unwrap().render(context!{user=>"member",users=>["member"],year,years=>["2024"],account_years=>json!({"member":["2024"]}),name=>"Member",s=>stats,world=>json!({}),photos=>json!({}),roles=>Vec::<String>::new()}).unwrap();
+        let doc = Html::parse_document(&html);
+        let links = doc
+            .select(&Selector::parse(".statistic a").unwrap())
+            .map(|a| {
+                a.attr("href")
+                    .unwrap()
+                    .strip_prefix("https://letterboxd.com/member/")
+                    .unwrap()
+            })
+            .collect::<Vec<_>>();
+        if year.is_empty() {
+            assert_eq!(links, ["films/", "diary/for/2024/6/"]);
+            assert!(html.contains("By year"));
+            assert!(!html.contains("By week"));
+        } else {
+            assert_eq!(
+                links,
+                ["diary/for/2024/", "reviews/for/2024/", "lists/", "likes/"]
+            );
+            assert!(html.contains("By week"));
+            assert!(!html.contains("By year"));
+            assert!(html.contains("year in film"));
+        }
+    }
 }

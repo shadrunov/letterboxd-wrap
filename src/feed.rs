@@ -57,7 +57,7 @@ fn merge(member: &mut V, xml: &str) -> Result<usize> {
             "backdated entry requires full sync"
         );
         let rating = field("memberRating").map(str::parse::<f64>).transpose()?;
-        let row = json!({"slug":slug,"date":date,"rating":rating,"rewatch":field("rewatch")==Some("Yes")});
+        let row = json!({"slug":slug,"date":date,"rating":rating,"url":field("link").and_then(|l|l.strip_prefix("https://letterboxd.com")),"review":field("guid").is_some_and(|s|s.starts_with("letterboxd-review-")),"rewatch":field("rewatch")==Some("Yes")});
         let film = json!({"title":field("filmTitle").context("RSS title")?,"year":field("filmYear").and_then(|y|y.parse::<u32>().ok()),"rating":rating,"liked":field("memberLike")==Some("Yes")});
         pending.push((slug, row, film));
     }

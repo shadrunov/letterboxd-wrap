@@ -1,0 +1,17 @@
+{% if a.review and s.films[a.review.slug] or a.list %}
+<section class="yir-block favorites">
+{% if a.review and s.films[a.review.slug] %}<div>{{ heading(name~"’s most liked review") }}
+{{ poster(a.review.slug,a.review.url) }}<a href="https://letterboxd.com{{ a.review.url }}">{{ s.films[a.review.slug].title }}</a>
+<small>{{ a.review.likes }} likes</small><a class="more" href="{{ base }}reviews/for/{{ year }}/">More reviews</a></div>{% endif %}
+{% if a.list %}<div>{{ heading(name~"’s most liked list") }}
+<div class="stack">{% for slug in a.list.films if s.films[slug] %}{{ poster(slug) }}{% endfor %}</div>
+<a href="https://letterboxd.com{{ a.list.url }}">{{ a.list.title }}</a><small>{{ a.list.likes }} likes</small><a class="more" href="{{ base }}lists/">More lists</a></div>{% endif %}
+</section>{% endif %}
+<section class="yir-block">{{ heading("Highs and lows") }}
+<div class="eight">{% for item in a.extremes %}<div>{{ item.label }}{{ poster(item.slug) }}<small>{{ item.value }}{{ item.unit }}</small></div>{% endfor %}</div>
+{% for label in ["Rated higher than average","Rated lower than average"] %}{% set rows=s.posters[loop.index][:6] %}
+{% if rows %}<h4>{{ label }}</h4><div class="gallery">{% for slug in rows %}<div>{{ poster(slug) }}<span class="stars">{{ s.films[slug].rating }} ★</span><small>vs {{ s.films[slug].average }}</small></div>{% endfor %}</div>{% endif %}{% endfor %}
+</section>
+<section class="yir-block">{{ heading("Films "~name~" watched in "~year) }}
+<div class="covers expandable">{% for slug in a.grid %}{{ poster(slug) }}{% endfor %}</div>
+<a class="more" href="{{ scope }}by/date/">More in diary ↗</a></section>

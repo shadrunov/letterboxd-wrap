@@ -41,3 +41,19 @@ for(const image of document.querySelectorAll('.portrait img')){
   image.onerror=()=>image.remove();
   if(image.complete&&!image.naturalWidth)image.remove();
 }
+for(const group of document.querySelectorAll('.expandable')){
+  const crew=group.closest('.crew');
+  const items=[...group.querySelectorAll(':scope > a')];
+  const limit=crew?5:group.matches('.people')?10:group.matches('.eight')?8:204;
+  if(items.length<=limit) continue;
+  const button=document.createElement('button');
+  button.className='more';
+  function toggle(expanded){
+    for(const item of items.slice(limit)) item.hidden=!expanded;
+    button.textContent=expanded?'Show less':'Show more';
+    button.setAttribute('aria-expanded',String(expanded));
+  }
+  toggle(false);
+  button.onclick=()=>toggle(button.getAttribute('aria-expanded')!=='true');
+  group.append(button);
+}

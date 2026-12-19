@@ -14,7 +14,7 @@ Rust generates static all-time and calendar-year reports, with a matching JSON f
 
 ## Counting rules
 
-All-time film counts use distinct public watched films. Hours count each film at least once plus additional diary viewings. Year reports use only that year's diary and its latest entry per film for ratings. Unknown runtimes are omitted. Streaks count consecutive Monday–Sunday weeks with a viewing. The diary chart uses months on year pages. Ratings exclude unrated films.
+All-time film counts use distinct public watched films. Hours count each film at least once plus additional diary viewings. Year reports use only that year's diary and its latest entry per film for ratings. Unknown runtimes are omitted. Streaks count consecutive Monday–Sunday weeks with a viewing. Annual hours, weekly activity and ratings spread include repeat viewings. Ratings exclude unrated films.
 
 ### Rankings
 
@@ -23,14 +23,14 @@ Wrap computes the tables from the public library and diary. The reference stats 
 | Section | How Wrap orders the results |
 | --- | --- |
 | Most watched films | Number of diary entries for each film, starting at two. Show up to 36. |
-| Cast, directors and crew | Most Watched counts distinct films per display name. Highest Rated averages the member’s ratings across at least three distinct rated films. People with the same name can be combined. |
+| Cast, directors and crew | Most Watched counts distinct films per display name. Cast excludes documentaries. Highest Rated averages the member’s ratings across at least three distinct rated films. People with the same name can be combined. |
 | Genres, countries and languages | Count every genre and country but only the first language. Highest Rated needs four distinct rated films. |
 | Themes and Nanogenres | Combine broad and detailed themes in the Themes column. Count each Nanogenre listed on the film’s [Nanogenres page](https://letterboxd.com/film/parasite-2019/nanogenres/) once per film. Highest Rated needs three distinct rated films. |
-| Decades | Average at least ten rated films for all-time reports or three for annual reports. Show the top three decades with up to 20 top-rated posters each. |
+| Decades | Average at least ten rated films for all-time reports. Show the top three decades with up to 20 top-rated posters each. |
 | Rated higher or lower | Subtract the cached community average from the member’s rating. Show up to 12 of the largest differences in each direction. |
 | Collections | Use the union of public related-film links. Include groups of at least three titles with at most one unwatched. Sort by watched count. Large or unreleased collections can differ from Letterboxd. |
 
-For the top ten grouped results, equal averages favor more watched titles, then names in ascending order. Rewatches do not add extra weight to group averages. The map uses present-day borders. The full country list also includes historical countries.
+For grouped results, equal averages favor more watched titles, then names in ascending order. Rewatches do not add extra weight to group averages. The map uses present-day borders. The full country list also includes historical countries.
 
 ### Source coverage
 
@@ -39,3 +39,18 @@ Run `cargo run --locked -- nano` to fill missing Nanogenres in the catalogue. A 
 ## Sources
 
 Public Letterboxd pages supply film data, artwork links, featured lists, header graphics and selected CSS rules from member-statistics-GplNE2Aj.css. Adapted from [theo’s stats](https://letterboxd.com/whentheometfilm/stats/) and [Scott’s stats](https://letterboxd.com/scottinterrante/stats/). Typography uses locally served Graphik Web and Tiempos Text Web from the Letterboxd stylesheet. Portraits use TMDB images. Map geometry is derived from [Natural Earth](https://www.naturalearthdata.com/). This project is independent of Letterboxd and TMDB.
+
+## Annual reports
+
+Compared with [Scott’s 2024](https://letterboxd.com/scottinterrante/year/2024/), [2025](https://letterboxd.com/scottinterrante/year/2025/), [Theo’s 2021](https://letterboxd.com/whentheometfilm/year/2021/) and [2026](https://letterboxd.com/whentheometfilm/year/2026/).
+
+| Report element | Source and differences |
+| --- | --- |
+| Diary Entries, Reviews, Lists, Likes | The first two links retain the year. Lists and Likes open the full profile sections. Reviews count public diary review links. Lists use the publication dates of lists still public. |
+| Longest streak | Links to the month of the first viewing in the longest run. Equal runs use the earliest one. |
+| By week, milestones, breakdown | Average per month and week use elapsed calendar periods. Weeks stop at year boundaries. Premieres use the film year. The watched grid uses distinct titles in reverse diary order. |
+| Likes, comments and watchlist | Public recent activity ends after a short window. ≥ indicates observations accumulated across imports, using UTC dates and the highest observed daily counts to avoid counting the same page twice. — indicates no available observations. Watched matches recorded additions to later diary entries, including the same day. |
+| Most liked and highs and lows | Review and list links use public like counts at import. Popularity uses rating count. Release dates use the earliest listed date. |
+| Unseen films | Wrap takes the public release-year ranking and excludes each account’s entire watched library. The friends ranking and member-curated annual picks require data outside this import and are omitted. |
+
+The full sync runs the public list, review and recent activity import (`extras`) and refreshes the unseen film pool (`recommendations`). RSS-only updates retain these snapshots. Use `details` to backfill missing credit and filter links.

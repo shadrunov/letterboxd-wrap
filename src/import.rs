@@ -10,7 +10,7 @@ fn attr<'a>(row: ElementRef<'a>, q: &str, key: &str) -> Result<&'a str> {
         .and_then(|e| e.attr(key))
         .with_context(|| format!("missing {q} {key}"))
 }
-fn get(path: &str) -> Result<Html> {
+pub fn get(path: &str) -> Result<Html> {
     ensure!(path.starts_with('/'));
     sleep(Duration::from_millis(800));
     let out = Command::new(std::env::var("CURL_IMPERSONATE").unwrap_or("curl_chrome154".into()))
@@ -103,7 +103,7 @@ fn member(user: &str) -> Result<V> {
             data["diary"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!({"slug":slug,"date":day,"rating":rating(row),"rewatch":rewatch}));
+                .push(json!({"slug":slug,"date":day,"rating":rating(row),"rewatch":rewatch,"review":row.select(&sel("td.col-review a")).next().is_some(),"url":attr(row,"[data-target-link]","data-target-link").ok()}));
             Ok(())
         },
     )?;
@@ -189,6 +189,9 @@ fn metadata(doc: &Html) -> Result<V> {
                 .collect::<Vec<_>>()
         );
     }
+    out.as_object_mut()
+        .unwrap()
+        .append(enrich::details(doc)?.as_object_mut().unwrap());
     Ok(out)
 }
 fn list(url: &str) -> Result<V> {
@@ -218,6 +221,17 @@ pub fn sync(users: &[&str]) -> Result<()> {
             }
         }
     }
+    missing(users)?;
+    if incremental {
+        return Ok(());
+    }
+    extras(users)?;
+    if let Err(e) = recommendations(users) {
+        eprintln!("Keeping previous recommendations: {e}");
+    }
+    refresh_lists()
+}
+pub fn missing(users: &[&str]) -> Result<()> {
     let mut cat = read("catalogue")?;
     for u in users {
         for slug in read(u)?["films"].as_object().unwrap().keys() {
@@ -227,11 +241,9 @@ pub fn sync(users: &[&str]) -> Result<()> {
         }
     }
     save("catalogue", &cat)?;
-    nano()?;
-    if incremental {
-        return Ok(());
-    }
-
+    nano()
+}
+fn refresh_lists() -> Result<()> {
     let mut lists = read("lists")?;
     for entry in array(&load("lists.json")?) {
         let url = text(&entry[0]);
@@ -243,7 +255,7 @@ pub fn sync(users: &[&str]) -> Result<()> {
     save("lists", &lists)
 }
 
-fn parallel<T: Send>(
+pub fn parallel<T: Send>(
     jobs: &[String],
     fetch: impl Fn(&str) -> Result<T> + Sync,
 ) -> Vec<(String, T)> {
@@ -392,6 +404,237 @@ pub fn bundle_photos() -> Result<()> {
     let count = files.len() - pending.len() + saved.len();
     println!("{count}/{} portrait thumbnails ready", files.len());
     ensure!(count > 0 || files.is_empty(), "no portraits available");
+    Ok(())
+}
+
+fn published(user: &str) -> Result<V> {
+    let mut names = BTreeMap::new();
+    pages(
+        &format!("/{user}/lists/"),
+        "article.list-summary h2.name a",
+        |_, a| {
+            names.insert(
+                a.attr("href").context("list link")?.to_owned(),
+                a.text().collect::<String>().trim().to_owned(),
+            );
+            Ok(())
+        },
+    )?;
+    let urls = names.keys().cloned().collect::<Vec<_>>();
+    let rows = parallel(&urls, |url| {
+        let doc = get(url)?;
+        let root = doc.root_element();
+        let date = attr(root, ".published time, time[datetime]", "datetime")?
+            .get(..10)
+            .context("date")?;
+        date.parse::<chrono::NaiveDate>()?;
+        let likes = attr(root, "[data-like-count]", "data-like-count")
+            .unwrap_or("0")
+            .parse::<u64>()?;
+        let slugs = doc
+            .select(&sel(
+                ".posteritem [data-item-slug],.griditem [data-item-slug]",
+            ))
+            .filter_map(|a| a.attr("data-item-slug"))
+            .take(5)
+            .collect::<Vec<_>>();
+        Ok(json!({"date":date,"title":names[url],"likes":likes,"url":url,"films":slugs}))
+    });
+    ensure!(rows.len() == urls.len(), "incomplete lists");
+    Ok(json!(rows.into_iter().map(|(_, v)| v).collect::<Vec<_>>()))
+}
+fn reviews(user: &str) -> Result<V> {
+    let mut best = json!({});
+    pages(
+        &format!("/{user}/reviews/films/"),
+        ".js-production-viewing",
+        |_, row| {
+            let Ok(date) = attr(row, "time[datetime]", "datetime") else {
+                return Ok(());
+            };
+            let year = &date[..4];
+            let likes = attr(row, "[data-likes-page]", "data-count")
+                .unwrap_or("0")
+                .parse::<u64>()?;
+            if likes > best[year]["likes"].as_u64().unwrap_or(0) {
+                let slug = attr(row, "[data-item-slug]", "data-item-slug")?;
+                let url =
+                    attr(row, "[data-likes-page]", "data-likes-page")?.trim_end_matches("likes/");
+                best[year] = json!({"slug":slug,"url":url,"likes":likes});
+            }
+            Ok(())
+        },
+    )?;
+    Ok(best)
+}
+fn activity(user: &str) -> Result<V> {
+    let mut daily = json!({});
+    let mut url = format!("/ajax/activity-pagination/{user}/");
+    for _ in 0..30 {
+        let doc = get(&url)?;
+        let mut cursor = None;
+        let mut page = BTreeMap::new();
+        for row in doc.select(&sel("section[data-activity-id]")) {
+            let id = row.attr("data-activity-id").unwrap();
+            cursor = Some(id);
+            let Some(summary) = row.select(&sel(".activity-summary")).next() else {
+                continue;
+            };
+            let date = attr(row, "time", "datetime")?.get(..10).context("date")?;
+            let action = summary
+                .children()
+                .filter_map(|n| n.value().as_text())
+                .map(|x| x.trim())
+                .find(|x| !x.is_empty())
+                .unwrap_or("");
+            let v = page.entry(date).or_insert_with(|| json!({}));
+            if action.starts_with("liked") || action.starts_with("commented") {
+                let key = if action.starts_with("liked") {
+                    "likes"
+                } else {
+                    "comments"
+                };
+                v[key] = json!(v[key].as_u64().unwrap_or(0) + 1);
+            } else if action.starts_with("added")
+                && summary
+                    .select(&sel("a[href$='/watchlist/']"))
+                    .next()
+                    .is_some()
+                && let Ok(f) = attr(summary, "a.target", "href")
+                && let Some(s) = f.strip_prefix("/film/")
+            {
+                v["added"][s.trim_matches('/')] = json!(true);
+            }
+        }
+        for (date, v) in page {
+            if daily[date].is_null() {
+                daily[date] = json!({});
+            }
+            for k in ["likes", "comments"] {
+                daily[date][k] = json!(
+                    daily[date][k].as_u64().unwrap_or_default() + v[k].as_u64().unwrap_or_default()
+                );
+            }
+            if let Some(added) = v["added"].as_object() {
+                for s in added.keys() {
+                    daily[date]["added"][s] = json!(true);
+                }
+            }
+        }
+        if doc.select(&sel(".js-pagination-end")).next().is_some() {
+            break;
+        }
+        url = format!(
+            "/ajax/activity-pagination/{user}/?after={}",
+            cursor.context("activity cursor")?
+        );
+    }
+    Ok(daily)
+}
+pub fn extras(users: &[&str]) -> Result<()> {
+    for user in users {
+        let key = format!("{user}-extras");
+        let mut data = read(&key).unwrap_or(json!({}));
+        for (field, result) in [("lists", published(user)), ("reviews", reviews(user))] {
+            match result {
+                Ok(v) => {
+                    println!(
+                        "{user} {field} {}",
+                        array(&v).len() + v.as_object().map_or(0, |o| o.len())
+                    );
+                    data[field] = v;
+                }
+                Err(e) => eprintln!("{user} {field}: {e}"),
+            }
+        }
+        save(&key, &data)?;
+        if let Err(e) = events(&[user]) {
+            eprintln!("{user} activity: {e}");
+        }
+    }
+    Ok(())
+}
+
+pub fn events(users: &[&str]) -> Result<()> {
+    for user in users {
+        let key = format!("{user}-extras");
+        let mut data = read(&key)?;
+        let events = activity(user)?;
+        for (day, v) in events.as_object().unwrap() {
+            for k in ["likes", "comments"] {
+                data["events"][day][k] = json!(v[k].as_u64().max(data["events"][day][k].as_u64()));
+            }
+            for (slug, _) in v["added"].as_object().into_iter().flatten() {
+                data["events"][day]["added"][slug] = json!(true);
+            }
+        }
+        save(&key, &data)?;
+    }
+    Ok(())
+}
+
+pub fn recommendations(users: &[&str]) -> Result<()> {
+    let members = users.iter().map(|u| read(u)).collect::<Result<Vec<_>>>()?;
+    let years = members
+        .iter()
+        .flat_map(|m| array(&m["diary"]))
+        .map(|d| text(&d["date"])[..4].to_owned())
+        .collect::<BTreeSet<_>>();
+    let mut pool = read("recommendations").unwrap_or(json!({}));
+    let cat = read("catalogue")?;
+    for year in years.into_iter().rev() {
+        let Ok(doc) = get(&format!(
+            "/csi/films/films-browser-list/year/{year}/by/rating/?esiAllowFilters=true"
+        )) else {
+            continue;
+        };
+        let order = doc
+            .select(&sel("li.posteritem [data-item-slug]"))
+            .filter_map(|a| a.attr("data-item-slug"))
+            .collect::<Vec<_>>();
+        let needed = members
+            .iter()
+            .flat_map(|m| {
+                order
+                    .iter()
+                    .copied()
+                    .filter(|s| m["films"].get(*s).is_none())
+                    .take(16)
+            })
+            .collect::<BTreeSet<_>>();
+        let missing = needed
+            .iter()
+            .filter(|s| cat[**s].is_null() && pool[year.as_str()]["films"][**s].is_null())
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        let mut films = json!({});
+        for s in &needed {
+            let src = if cat[*s].is_null() {
+                &pool[year.as_str()]["films"][*s]
+            } else {
+                &cat[*s]
+            };
+            if src["poster"].is_string() {
+                films[*s] = json!({"poster":src["poster"],"average":src["average"]});
+            }
+        }
+        for (slug, v) in parallel(&missing, |s| metadata(&get(&format!("/film/{s}/"))?)) {
+            films[slug] = json!({"poster":v["poster"],"average":v["average"]});
+        }
+        let mut ranked = vec![];
+        for item in doc.select(&sel("li.posteritem")) {
+            let slug = attr(item, "[data-item-slug]", "data-item-slug")?;
+            if films[slug]["poster"].is_string() {
+                films[slug]["title"] = json!(attr(item, "img", "alt")?);
+                ranked.push(slug.to_string());
+            }
+        }
+        println!("{year}: {} recommendations", ranked.len());
+        if !ranked.is_empty() {
+            pool[year.as_str()] = json!({"films":films,"order":ranked});
+            save("recommendations", &pool)?;
+        }
+    }
     Ok(())
 }
 

@@ -121,3 +121,79 @@ summary:hover{color:var(--blue)}
 .people a .portrait{position:relative;font-size:36px;color:#89a;background:#28333e}
 .portrait img{position:absolute;inset:0;background:#28333e}
 .yir-member-header.-all-time .yir-member-title{letter-spacing:-.02em}
+.yir-member-header.-period .constraint{width:min(640px,80%)}
+.yir-member-header.-period .yir-member-title{margin-bottom:-.05625em;padding-top:73px;font-size:clamp(72px,18vw,160px)}
+.yir-member-statistic a{display:block}
+.coverage{text-align:center;font-size:12px;padding:4px 0}
+.bars>a{flex:1;display:flex;align-items:end;justify-content:center}
+.bars a:is(:hover,:focus-visible) i{background:white}
+.timeline .panel:nth-of-type(2) i{background:#ffcf53}
+.timeline .panel:nth-of-type(3) i,.distribution .bars i{background:#00e054}
+.weekly .bars i{background:color-mix(in srgb,#00e054,#40bcf4 var(--i))}
+.lists .bars i{background:color-mix(in srgb,#ff8000,#ffd153 var(--i))}
+.week-summary,.distribution,.pies,.favorites{display:grid;align-items:center;text-align:center;gap:32px}
+.week-summary,.watchlist{font-size:38px;font-weight:300;color:#def;letter-spacing:-.04em}
+.week-summary{grid-template-columns:repeat(3,1fr) 2fr;margin:32px 0 90px}
+.days{height:80px}
+.days>div{position:relative}
+.days small{position:absolute;top:100%;font-size:12px}
+.milestones,.milestone-grid,.eight{display:grid;gap:12px;color:#fff;text-align:center;font-size:14px}
+.milestones{grid-template-columns:1fr 1fr 5fr;gap:28px}
+.milestone-grid{grid-template-columns:repeat(6,1fr)}
+.milestones .poster,.eight .poster{margin:12px 0}
+.milestone-grid .poster{margin-bottom:6px}
+.eight{grid-template-columns:repeat(8,1fr)}
+.yir-block h4{text-transform:uppercase;letter-spacing:.075em;font-weight:400;text-align:center;margin:36px 0 22px}
+.crew h4,.themes h4{text-align:left;margin:0 0 12px}
+.pies{grid-template-columns:repeat(3,1fr);margin:40px 0 55px}
+.pies>div{--first:#00d85a;--second:#35404b}
+.pies>div:nth-child(2){--first:#40bcf4}
+.pies>div:nth-child(3){--first:#ff9337}
+.pie{width:min(82%,190px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--first) var(--p),var(--second) 0);margin:auto auto 20px}
+.pies span{display:block;margin:6px 0}
+.pies span:before{content:'';display:inline-block;background:var(--first);border-radius:50%;width:10px;height:10px;margin-right:6px}
+.pies span+span:before{background:var(--second)}
+.pies b{font-weight:400;color:#fff}
+.distribution,.favorites{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.distribution .bars{height:100px}
+.watchlist{display:flex;justify-content:space-evenly;padding-bottom:24px}
+.favorites{align-items:start}
+.favorites>div>a:not(.more,.poster){font:700 22px var(--font-stack-tiempos-text);color:#fff}
+.favorites .poster{width:26%;margin:0 auto 15px}
+.favorites .stack .poster{margin:0 -4% 15px}
+.more{display:block;width:fit-content;margin:22px auto 0;color:#9ab;text-transform:uppercase;letter-spacing:.08em;font-size:12px;padding:9px 16px;border:1px solid #345;border-radius:4px;text-align:center}
+.expandable .more{grid-column:1/-1;margin-top:8px}
+.crew .more{border:0}
+.crew>div{min-width:0}
+.crew:empty:after{content:"No qualifying films";color:#789}
+.yir-block svg{width:100%}
+@media(max-width:850px){
+.yir-member-header.-period .yir-member-stats>.statistic{flex-basis:33.333%}
+.yir-member-header.-period .yir-member-title{padding-top:55px;margin-bottom:6px}
+.week-summary{grid-template-columns:repeat(3,1fr);gap:18px;font-size:28px}
+.days{grid-column:1/-1}
+.milestones{grid-template-columns:repeat(2,1fr);gap:18px}
+.milestones>div:nth-child(3){grid-column:1/-1}
+.milestones>div>.poster{max-width:126px;margin:12px auto}
+.milestone-grid,.eight{grid-template-columns:repeat(4,1fr)}
+.eight,.eight small,.pies,.week-summary small{font-size:12px}
+.pies{gap:4px;align-items:start}
+.pies span:before{width:6px;height:6px}
+.distribution,.favorites{grid-template-columns:1fr}
+.crew{gap:24px}
+}
+.weekly>.bars{height:120px}
+.lists .bars i{background:color-mix(in srgb,#ffb860,#ffe870 var(--i))}
+.week-summary small{font-size:12px}
+.covers.expandable{grid-template-columns:repeat(12,minmax(0,1fr))}
+.eight{gap:10px}
+.eight .poster{margin:0 0 7px}
+.eight .stars{font-size:13px}
+.eight>div{min-width:0}
+@media(min-width:851px){
+.week-summary{grid-template-columns:repeat(3,1fr) 231px;font-size:54px;color:white}
+}
+@media(max-width:850px){
+.covers.expandable{grid-template-columns:repeat(6,minmax(0,1fr))}
+.eight .stars{font-size:10px}
+}

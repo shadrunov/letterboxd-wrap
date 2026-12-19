@@ -1,74 +1,87 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ name }}’s {{ year or "all-time" }} stats • Letterboxd Wrap</title>
+<title>{{ name }}’s {{ year or "all-time" }} stats • Wrap</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css">
 <script defer src="../site.js"></script>
 </head><body>
 <div class="mast"><nav><a class="brand" href="../">wrap.</a>
-<details class="accounts"><summary>Accounts</summary><div>{% for u in users %}<a href="../{{ u }}/" {% if u==user %}aria-current="page"{% endif %}>{{ u }}</a>{% endfor %}</div></details>
+<details class="accounts"><summary>Accounts</summary><div>{% for u in users %}<a href="../{{ u }}/{% if year in account_years[u] %}{{ year }}.html{% endif %}" {% if u==user %}aria-current="page"{% endif %}>{{ u }}</a>{% endfor %}</div></details>
 <a class="external" href="https://letterboxd.com/{{ user }}/films/">Films</a><a class="external" href="https://letterboxd.com/{{ user }}/diary/">Diary</a></nav></div>
 <main class="yir-scoped-components">
-<header class="yir-member-header -all-time">
+{% set a=s.annual %}
+{% set base="https://letterboxd.com/"~user~"/" %}
+{% set scope=base~("diary/for/"~year~"/" if year else "films/") %}
+{% set links=["diary/for/"~year~"/","reviews/for/"~year~"/","lists/","likes/","",""] if year else ["films/","","","","diary/for/"~s.month~"/" if s.month else "",""] %}
+<header class="yir-member-header {{ '-period' if year else '-all-time' }}">
 <div class="constraint">
 <h1 class="yir-member-title">{{ year or "A Life in Film" }}<button class="popmenu-link" popovertarget="years" aria-label="Select year"></button></h1>
 <div id="years" popover><a href="./">All time</a>{% for y in years %}<a href="./{{ y }}.html">{{ y }}</a>{% endfor %}</div>
-<h3 class="yir-member-subtitle"><a href="https://letterboxd.com/{{ user }}/"><span class="avatar"><img src="{{ avatar }}" alt=""></span>{{ name }}</a>’s {{ year or "all-time" }} stats</h3>
+<h3 class="yir-member-subtitle"><a href="https://letterboxd.com/{{ user }}/"><span class="avatar"><img src="{{ avatar }}" alt=""></span>{{ name }}</a>’s {% if year %}year {{ "to date" if a.current else "in film" }}{% else %}all-time stats{% endif %}</h3>
 <button id="share">Share &nbsp; ↗</button>
 {% include 'pattern.html' %}
 </div><div class="grid"></div>
-<div class="yir-member-stats">{% for value,label in s.totals %}<h4 class="yir-member-statistic statistic"><span class="value">{{ value }}</span><span class="definition">{{ label }}</span></h4>{% endfor %}</div>
+<div class="yir-member-stats">{% for value,label in s.totals %}<h4 class="yir-member-statistic statistic">{% set link=links[loop.index0] %}{% if link %}<a href="{{ base }}{{ link }}">{% endif %}<span class="value">{{ value }}</span><span class="definition">{{ label }}</span>{% if link %}</a>{% endif %}</h4>{% endfor %}</div>
+{% if year %}<small class="coverage">≥ counts visible public activity only · — unavailable</small>{% endif %}
 </header>
 {% macro heading(title,tabs=[]) %}
 <header><h3 class="yir-title-3">{{ title }}</h3><hr>{% if tabs %}<nav>{% for t in tabs %}<button aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ t }}</button>{% endfor %}</nav>{% endif %}</header>
 {% endmacro %}
-{% macro poster(slug) %}
-{% set f=s.films[slug] %}<a class="poster" title="{{ f.title }} ({{ f.year }}){% if f.rating %} · {{ f.rating }} ★{% endif %}" href="https://letterboxd.com/film/{{ slug }}/">{% if f.poster %}<img loading="lazy" src="{{ f.poster }}" alt="{{ f.title }}">{% else %}{{ f.title }}{% endif %}</a>
+{% macro poster(slug,url="") %}
+{% set f=s.films[slug] %}<a class="poster" title="{{ f.title }} ({{ f.year }}){% if f.rating %} · {{ f.rating }} ★{% endif %}" href="https://letterboxd.com{{ url or f.url or ('/film/'~slug~'/') }}">{% if f.poster %}<img loading="lazy" src="{{ f.poster }}" alt="{{ f.title }}">{% else %}{{ f.title }}{% endif %}</a>
 {% endmacro %}
+{% if year %}{% include "annual.html" %}{% else %}
 <section class="yir-block timeline">
 {{ heading("By year",["Films","Ratings","Diary"]) }}
 {% for chart in s.charts %}<div class="panel yir-by-year-wrapper" {% if not loop.first %}hidden{% endif %}>
-<div class="bars">{% for b in chart %}<div style="--h:{{ b.height }}%;--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.year }} · {{ b.label }}"><i></i></div>{% endfor %}</div>
+{% set diary=loop.index==3 %}<div class="bars">{% for b in chart %}<a href="{{ base }}{{ 'diary/for/' if diary else 'films/year/' }}{{ b.year }}/" aria-label="{{ b.year }} · {{ b.label }}" style="--h:{{ b.height }}%;--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.year }} · {{ b.label }}"><i></i></a>{% endfor %}</div>
 <div class="axis"><span>{{ chart[0].year }}</span><span>{{ chart[-1].year }}</span></div></div>{% endfor %}
 </section>
 {% if s.decades %}<section class="yir-block">{{ heading("Highest rated decades") }}
 {% for d in s.decades %}<div class="decade"><div><a href="https://letterboxd.com/{{ user }}/films/decade/{{ d.year }}s/">{{ d.year }}s</a><small>★ Average {{ d.avg }}</small></div>
 <div class="covers">{% for slug in d.films %}{{ poster(slug) }}{% endfor %}</div></div>{% endfor %}</section>{% endif %}
+{% endif %}
 {% set modes=["Most watched","Highest rated"] %}
 {% macro breakdown(title,fields,style) %}
 <section class="yir-block">{{ heading(title,modes) }}
 {% for mode in [0,1] %}<div class="panel {{ style }}" {% if mode %}hidden{% endif %}>
-{% for field in fields %}<div><h4>{{ field }}</h4>
-{% for row in s.ranked[field][mode] %}<div class="rank" data-tip="{{ row.name }} · {{ row.value }} {{ '★' if mode else 'films' }}"><span>{{ row.name }}</span><b style="--w:{{ row.width }}%;--n:{{ loop.index0 }}">{{ row.value }}</b></div>{% else %}<small>No qualifying films</small>{% endfor %}
+{% for field in fields if s.ranked[field][mode] or style!="crew" %}<div class="{{ 'expandable' if style=='crew' }}"><h4>{{ field }}</h4>
+{% for row in s.ranked[field][mode] %}<a {% if row.path %}href="{{ scope }}{% if style=='crew' %}with/{% endif %}{{ row.path }}{% if year and style!='crew' %}by/{{ 'rating' if mode else 'date' }}/{% endif %}"{% endif %} class="rank" data-tip="{{ row.name }} · {{ row.value }} {{ '★' if mode else 'films' }}"><span>{{ row.name }}</span><b style="--w:{{ row.width }}%;--n:{{ loop.index0 }}">{{ row.value }}</b></a>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</div>{% endfor %}</section>
 {% endmacro %}
 {{ breakdown("Genres, countries & languages",["Genres","Countries","Languages"],"genres") }}
 {{ breakdown("Themes & Nanogenres®",["Themes","Nanogenres"],"themes") }}
+{% if year %}{% include "breakdown.html" %}{% else %}
 <section class="yir-block">{{ heading("List progress") }}<div class="rings">
 {% for l in s.progress %}<a href="https://letterboxd.com{{ l.url }}" style="--p:{{ l.percent }}%"><div><span>{{ l.name }}</span><strong>{{ l.percent }}%</strong><small>{{ l.seen }} of {{ l.total }}</small></div></a>{% endfor %}
 </div></section>
-{% if s.collections %}<section class="yir-block">{{ heading("Collections",["Most watched","Complete","Almost complete"]) }}
-{% for mode in [0,1,2] %}<div class="panel collections" {% if mode %}hidden{% endif %}>
-{% for c in s.collections if mode==0 or (mode==1 and c.seen==c.total) or (mode==2 and c.seen<c.total) %}
-{% if mode or loop.index<=12 %}<div><div class="stack">{% for slug in c.films %}{{ poster(slug) }}{% endfor %}</div><a href="https://letterboxd.com/films/in/{{ c.key }}/">{{ c.name }}</a><small>{{ c.seen }} of {{ c.total }} watched</small></div>{% endif %}
+{% if s.collections %}<section class="yir-block">{{ heading("Collections",["Complete","Almost complete"]) }}
+{% for mode in [1,2] %}<div class="panel collections" {% if not loop.first %}hidden{% endif %}>
+{% for c in s.collections if (mode==1 and c.seen==c.total) or (mode==2 and c.seen<c.total) %}
+<div><div class="stack">{% for slug in c.films %}{{ poster(slug) }}{% endfor %}</div><a href="https://letterboxd.com/films/in/{{ c.key }}/">{{ c.name }}</a><small>{{ c.seen }} of {{ c.total }} watched</small></div>
 {% else %}<small>No matching collections</small>{% endfor %}</div>{% endfor %}</section>{% endif %}
 {% for title in ["Most watched","Rated higher than average","Rated lower than average"] %}
 {% set idx=loop.index0 %}{% if s.posters[idx] %}<section class="yir-block">{{ heading(title) }}<div class="gallery">
 {% for slug in s.posters[idx] %}{% set f=s.films[slug] %}<div>{{ poster(slug) }}{% if idx==0 %}{{ f.views }} watches{% else %}<span class="stars">{{ f.rating }} ★</span><small>Average {{ f.average }}</small>{% endif %}</div>{% endfor %}
 </div></section>{% endif %}{% endfor %}
+{% endif %}
 {% for key in ["Cast","Directors"] %}<section class="yir-block">{{ heading(key,modes) }}
-{% for mode in [0,1] %}<div class="panel people" {% if mode %}hidden{% endif %}>
-{% for p in s.ranked[key][mode] %}<a {% if p.url %}href="https://letterboxd.com{{ p.url }}"{% endif %}><div class="portrait"><span aria-hidden="true">{{ p.name|first }}</span>{% if photos[p.name] %}<img loading="lazy" src="{{ photos[p.name] }}" alt="">{% endif %}</div>{{ p.name }}<small>{{ p.value }} {{ '★' if mode else 'films' }}</small></a>{% else %}<small>No qualifying films</small>{% endfor %}
+{% for mode in [0,1] %}<div class="panel people expandable" {% if mode %}hidden{% endif %}>
+{% for p in s.ranked[key][mode] %}<a {% if p.path %}href="{{ scope }}{{ p.path }}"{% endif %}><div class="portrait"><span aria-hidden="true">{{ p.name|first }}</span>{% if photos[p.name] %}<img loading="lazy" src="{{ photos[p.name] }}" alt="">{% endif %}</div>{{ p.name }}<small>{{ p.value }} {{ '★' if mode else 'films' }}</small></a>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</section>{% endfor %}
-{{ breakdown("Crew & studios",["Writers","Editors","Cinematography","Composers","Studios"],"crew") }}
+{{ breakdown("Crew & studios",roles,"crew") }}
+{% if year %}{% include "highlights.html" %}{% endif %}
+{% macro country_link(country) %}{{ scope }}{{ s.country_paths[country] }}{% if year %}by/rating/{% endif %}{% endmacro %}
 <section class="yir-block">{{ heading("World map") }}
-<svg viewBox="0 0 1080 465" aria-label="Production countries">{% for country in world %}{% set n=s.countries[country] or 0 %}<path d="{{ world[country] }}" fill="{{ '#00b548' if n>=25 else '#008c51' if n>=5 else '#21674b' if n else '#2c3440' }}"><title>{{ country }} · {{ n }} films</title></path>{% endfor %}
+<svg viewBox="0 0 1080 465" aria-label="Production countries">{% for country in world %}{% set n=s.countries[country] or 0 %}<a {% if n %}href="{{ country_link(country) }}"{% endif %}><path d="{{ world[country] }}" fill="{{ '#00b548' if n>=25 else '#008c51' if n>=5 else '#21674b' if n else '#2c3440' }}"><title>{{ country }} · {{ n }} films</title></path></a>{% endfor %}
 {% for country,x,y in [["Hong Kong",882.5,185],["Singapore",851.5,248]] %}
-{% if s.countries[country] %}<circle cx="{{ x }}" cy="{{ y }}" r="3" fill="#00e054"><title>{{ country }} · {{ s.countries[country] }} films</title></circle>{% endif %}
+{% if s.countries[country] %}<a href="{{ country_link(country) }}"><circle cx="{{ x }}" cy="{{ y }}" r="3" fill="#00e054"><title>{{ country }} · {{ s.countries[country] }} films</title></circle></a>{% endif %}
 {% endfor %}</svg>
 <details><summary>All production countries ({{ s.countries|length }})</summary>
-<div class="country-list">{% for country in s.countries %}<div>{{ country }} <b>{{ s.countries[country] }}</b></div>{% endfor %}</div></details>
+<div class="country-list">{% for country in s.countries %}<div><a href="{{ country_link(country) }}">{{ country }} <b>{{ s.countries[country] }}</b></a></div>{% endfor %}</div></details>
 </section>
+{% if year %}<section class="yir-block">{{ heading("Highly rated films "~name~" is yet to see") }}
+<div class="eight expandable">{% for film in a.unseen %}<a class="poster" title="{{ film.title }} · {{ film.average }} ★" href="https://letterboxd.com/film/{{ film.slug }}/"><img loading="lazy" src="{{ film.poster }}" alt="{{ film.title }}"></a>{% endfor %}</div><a class="more" href="https://letterboxd.com/films/year/{{ year }}/by/rating/">Browse the year’s highest rated films ↗</a></section>{% endif %}
 </main><footer>Independent project · Full library {{ updated }}{% if checked %} · Diary feed checked {{ checked }}{% endif %}{% if s.unknown %} · {{ s.unknown }} missing runtimes{% endif %} · Map by Natural Earth · <a href="./{{ year or 'index' }}.json">Stats JSON</a> · <a href="https://github.com/shadrunov/letterboxd-wrap">Source & methodology</a></footer>
 </body></html>
