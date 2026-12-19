@@ -9,22 +9,52 @@ const share=document.querySelector('#share');
 share.onclick=async()=>{
   try{
     if(navigator.share) await navigator.share({title:document.title,url:location.href});
-    else {await navigator.clipboard.writeText(location.href);share.textContent='Link copied';}
+    else {await navigator.clipboard.writeText(location.href);share.textContent='Copied';setTimeout(()=>share.textContent='Share',1800);}
   } catch(e){if(e.name!=='AbortError')window.prompt('Copy link',location.href);}
 };
 const tip=document.createElement('div');
 tip.id='tip';
 document.body.append(tip);
-document.addEventListener('pointermove',e=>{
+let closeTimer;
+let current;
+function dismiss(){
+  clearTimeout(closeTimer);
+  closeTimer=setTimeout(()=>{tip.classList.remove('active');current=null},350);
+}
+function tooltip(e){
   const target=e.target.closest('[data-tip]');
-  tip.hidden=!target;
-  if(!target)return;
-  tip.textContent=target.dataset.tip;
-  tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,e.clientX-tip.offsetWidth/2))+'px';
-  tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-12)+'px';
-});
-document.addEventListener('scroll',()=>tip.hidden=true);
-for(const number of document.querySelectorAll('.statistic .value')){
+  if(!target){if(current&&!closeTimer)dismiss();return}
+  clearTimeout(closeTimer);
+  closeTimer=null;
+  if(current===target)return;
+  current=target;
+  const [main,...lines]=target.dataset.tip.split('|');
+  tip.replaceChildren();
+  if(target.closest('.distribution')){
+    const stars=document.createElement('span');
+    stars.className='stars';
+    stars.textContent=main;
+    tip.append(stars,lines.join(' '));
+  }else{
+    tip.textContent=main;
+    if(lines.length){
+      const detail=document.createElement('small');
+      detail.textContent=lines.join('\n');
+      tip.append(detail);
+    }
+  }
+  const rect=(target.querySelector('i')||target).getBoundingClientRect();
+  const x=rect.left+rect.width/2;
+  tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,x-tip.offsetWidth/2))+'px';
+  tip.style.top=Math.max(4,rect.top-tip.offsetHeight-12)+'px';
+  tip.classList.add('active');
+}
+document.addEventListener('pointermove',tooltip);
+document.addEventListener('focusin',tooltip);
+document.addEventListener('focusout',dismiss);
+document.documentElement.addEventListener('pointerleave',dismiss);
+document.addEventListener('scroll',()=>{tip.classList.remove('active');current=null});
+for(const number of document.querySelectorAll('.statistic .value,.week-summary strong')){
   if(/^\d+$/.test(number.textContent)) number.textContent=Number(number.textContent).toLocaleString('en-US');
 }
 const accounts=document.querySelector('.accounts');
@@ -42,9 +72,9 @@ for(const image of document.querySelectorAll('.portrait img')){
   if(image.complete&&!image.naturalWidth)image.remove();
 }
 for(const group of document.querySelectorAll('.expandable')){
-  const crew=group.closest('.crew');
+  if(group.closest('.crew'))continue;
   const items=[...group.querySelectorAll(':scope > a')];
-  const limit=crew?5:group.matches('.people')?10:group.matches('.eight')?8:204;
+  const limit=group.matches('.people')?10:group.matches('.eight')?8:204;
   if(items.length<=limit) continue;
   const button=document.createElement('button');
   button.className='more';
@@ -56,4 +86,18 @@ for(const group of document.querySelectorAll('.expandable')){
   toggle(false);
   button.onclick=()=>toggle(button.getAttribute('aria-expanded')!=='true');
   group.append(button);
+}
+for(const panel of document.querySelectorAll('.crew')){
+  const extra=panel.querySelectorAll('.rank:nth-of-type(n+6)');
+  if(!extra.length)continue;
+  const button=document.createElement('button');
+  button.className='more';
+  function toggle(expanded){
+    extra.forEach(row=>row.hidden=!expanded);
+    button.textContent=expanded?'Show less':'Show more';
+    button.setAttribute('aria-expanded',String(expanded));
+  }
+  toggle(false);
+  button.onclick=()=>toggle(button.getAttribute('aria-expanded')!=='true');
+  panel.append(button);
 }

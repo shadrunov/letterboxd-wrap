@@ -9,18 +9,19 @@
 {{ heading("By week",["Films","Lists"]) }}
 {% for series in a.activity %}{% set is_list=loop.index0 %}
 <div class="panel weekly {{ 'lists' if is_list }}" {% if is_list %}hidden{% endif %}>
-<div class="bars">{% for b in series.weeks %}<a href="{{ base }}{% if is_list %}lists/{% else %}diary/for/{{ year }}/week/{{ loop.index }}/{% endif %}" style="--h:{{ b.height }}%;--i:{{ loop.index0 / series.weeks|length * 100 }}%" data-tip="Week {{ loop.index }} · {{ b.range }} · {{ b.n }}" aria-label="Week {{ loop.index }} · {{ b.range }} · {{ b.n }}"><i></i></a>{% endfor %}</div>
+<div class="bars">{% for b in series.weeks %}<a href="{{ base }}{% if is_list %}lists/{% else %}diary/for/{{ year }}/week/{{ loop.index }}/{% endif %}" style="--h:{{ b.height }}%;--i:{{ loop.index0 / series.weeks|length * 100 }}%" data-tip="{{ b.n }} {{ 'list' if is_list else 'film' }}{{ 's' if b.n!=1 }}|Week {{ loop.index }}|{{ b.range }}" aria-label="Week {{ loop.index }} · {{ b.range }} · {{ b.n }}"><i></i></a>{% endfor %}</div>
 <div class="axis"><span>Jan</span><span>Dec</span></div>
 <div class="week-summary">
-{% for n,label in [[series.count,"Lists created" if is_list else "Films logged"],[series.month,"Average per month"],[series.week,"Average per week"]] %}<div>{{ n }}<small>{{ label }}</small></div>{% endfor %}
-<div class="bars days">{% for b in series.days %}{% set day=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][loop.index0] %}<div data-tip="{{ day }} · {{ b.n }}" style="--h:{{ b.height }}%;--i:{{ loop.index0/6*100 }}%"><i></i><small>{{ day }}</small></div>{% endfor %}</div>
+{% for n,label in [[series.count,"Lists created" if is_list else "Films logged"],[series.month,"Average per month"],[series.week,"Average per week"]] %}<div><strong>{{ n }}</strong><small>{{ label }}</small></div>{% endfor %}
+<div class="bars days">{% for b in series.days %}{% set day=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][loop.index0] %}<div tabindex="0" data-tip="{{ b.n }} {{ 'list' if is_list else 'film' }}{{ 's' if b.n!=1 }}|{{ day }}" style="--h:{{ b.height }}%;--i:{{ loop.index0/6*100 }}%"><i></i><small>{{ day|first }}</small></div>{% endfor %}</div>
 </div></div>{% endfor %}
 </section>
 <section class="yir-block">{{ heading("Milestones") }}
-<div class="milestones">
-{% for item in a.marks[:2] %}<div>{{ item.label }}{{ poster(item.slug,item.url) }}<small>{{ item.date }}</small></div>{% endfor %}
-{% if a.marks|length>2 %}<div>Diary milestones<div class="milestone-grid">
-{% for item in a.marks[2:] %}<div>{{ poster(item.slug,item.url) }}{{ item.label }}<small>{{ item.date }}</small></div>{% endfor %}</div></div>{% endif %}
+{% set count=a.marks|length-2 %}{% set cols=5 if count>8 else 4 %}<div class="milestones" style="--cols:{{ cols }}">
+{% set item=a.marks[0] %}<div>First Film{{ poster(item.slug,item.url) }}<small>{{ item.date }}</small></div>
+{% if a.marks|length>2 %}<div class="middle">Diary Milestones<div class="milestone-grid">
+{% for item in a.marks[2:] %}<div>{{ poster(item.slug,item.url) }}<b>{{ item.label }}</b><small>{{ item.date }}</small></div>{% endfor %}{% for i in range((cols-count%cols)%cols) %}<div class="blank"></div>{% endfor %}</div></div>{% endif %}
+{% set item=a.marks[1] %}<div>Last Film{{ poster(item.slug,item.url) }}<small>{{ item.date }}</small></div>
 </div>
 {% if s.posters[0] %}<h4>Most watched</h4><div class="eight">{% for slug in s.posters[0][:8] %}<div>{{ poster(slug) }}<small>{% if s.films[slug].views==2 %}Twice{% else %}{{ s.films[slug].views }} times{% endif %}</small></div>{% endfor %}</div>{% endif %}
 </section>

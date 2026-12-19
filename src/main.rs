@@ -48,6 +48,8 @@ fn main() -> Result<()> {
         "missing" => return import::missing(&users),
         "extras" => return import::extras(&users),
         "events" => return import::events(&users),
+        "friends" => return import::features::friends(&users),
+        "features" => return import::features::backfill(&users),
         "recommendations" => return import::recommendations(&users),
         "nano" => return import::nano(),
         "portraits" => return import::portraits(&users),

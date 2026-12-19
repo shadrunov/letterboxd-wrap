@@ -21,17 +21,22 @@ fn activity(start: NaiveDate, end: NaiveDate, items: &[&V]) -> Result<V> {
     let mut first = start;
     for col in &mut columns {
         let last = (first + Days::new(6 - first.weekday().num_days_from_monday() as u64)).min(end);
-        col["range"] = json!(format!(
-            "{} – {}",
-            first.format("%b %-d"),
-            last.format("%b %-d")
-        ));
+        col["range"] = if first.month() == last.month() {
+            json!(format!("{}—{}", first.format("%b %-d"), last.day()))
+        } else {
+            json!(format!(
+                "{} – {}",
+                first.format("%b %-d"),
+                last.format("%b %-d")
+            ))
+        };
         first = last + Days::new(1);
     }
     let today = Utc::now().date_naive().clamp(start, end);
     let n = items.len() as f64;
+    let avg = |d: f64| format!("{:.1}", n / d).trim_end_matches(".0").to_owned();
     Ok(
-        json!({"weeks":columns,"days":bars(&days),"count":items.len(),"month":format!("{:.1}",n/today.month() as f64),"week":format!("{:.1}",n/(week(today)+1) as f64)}),
+        json!({"weeks":columns,"days":bars(&days),"count":items.len(),"month":avg(today.month() as f64),"week":avg(if today==end{52.}else{(today.ordinal() as f64/7.).max(1.)})}),
     )
 }
 pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> {
@@ -125,8 +130,12 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
                 .into(),
             );
         }
-        if (i + 1) % 50 == 0 {
-            mark(format!("{}th", i + 1));
+        if (i + 1).is_multiple_of(if entries.len() >= 1000 { 100 } else { 50 }) {
+            mark(if i + 1 >= 1000 {
+                format!("{},{:03}th", (i + 1) / 1000, (i + 1) % 1000)
+            } else {
+                format!("{}th", i + 1)
+            });
         }
     }
     marks.sort_by_key(|v| text(&v["label"]).ends_with("th"));
@@ -156,7 +165,20 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         values.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (label, row) in [(high, values.last()), (low, values.first())] {
             if let Some((_, slug, v)) = row {
-                extremes.push(json!({"label":label,"slug":slug,"value":v,"unit":match key{"votes"=>" ratings","average"=>" ★","minutes"=>" min",_=>""}}));
+                let score = if matches!(key, "average" | "votes") {
+                    cat[*slug]["average"].as_f64().map(|n| format!("{n:.1}"))
+                } else {
+                    None
+                };
+                let detail = match key {
+                    "released" => text(v)
+                        .parse::<NaiveDate>()?
+                        .format("%-d %B %Y")
+                        .to_string(),
+                    "minutes" => format!("{v} minute{}", if *v == 1 { "" } else { "s" }),
+                    _ => String::new(),
+                };
+                extremes.push(json!({"label":label,"slug":slug,"score":score,"detail":detail}));
             }
         }
     }
@@ -182,7 +204,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         [format!("{:.1}", minutes as f64 / 60.), "Hours"]
     ]);
     Ok(
-        json!({"totals":totals,"current":start.year()==Utc::now().year(),"top":top,"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
+        json!({"totals":totals,"current":start.year()==Utc::now().year(),"top":top,"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} Premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not Reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
     )
 }
 

@@ -294,8 +294,10 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
     )
 }
 fn templates(env: &mut Environment) -> Result<()> {
+    env.add_filter("decimal", |n: f64| format!("{n:.2}"));
     env.add_template("page.html", include_str!("../page.html"))?;
     env.add_template("pattern.html", include_str!("../pattern.html"))?;
+    env.add_template("top.html", include_str!("../top.html"))?;
     env.add_template("annual.html", include_str!("../annual.html"))?;
     env.add_template("breakdown.html", include_str!("../breakdown.html"))?;
     env.add_template("highlights.html", include_str!("../highlights.html"))?;
@@ -332,6 +334,8 @@ pub fn build(users: &[&str]) -> Result<()> {
         account_years.insert(*user, years);
     }
     for user in users {
+        let features = read(&format!("{user}-features")).unwrap_or(json!({}));
+        let friends = read(&format!("{user}-friends")).unwrap_or(json!({}));
         let mut m = read(user)?;
         m["extras"] = read(&format!("{user}-extras")).unwrap_or(V::Null);
         let years: Vec<_> = account_years[user]
@@ -357,7 +361,13 @@ pub fn build(users: &[&str]) -> Result<()> {
                 stats["annual"]["unseen"] = json!(unseen);
             }
             let page = if year.is_empty() { "index" } else { year };
-            let html=env.get_template("page.html")?.render(context!{user,users,year,years,account_years,roles=>enrich::ROLES.iter().map(|r|r.0).collect::<Vec<_>>(),name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
+            let picks = years
+                .iter()
+                .copied()
+                .filter(|y| (year.is_empty() || *y == year) && features["top"][*y].is_object())
+                .take(4)
+                .collect::<Vec<_>>();
+            let html=env.get_template("page.html")?.render(context!{user,users,year,years,account_years,picks,features,friends=>friends[year],roles=>enrich::ROLES.iter().map(|r|r.0).collect::<Vec<_>>(),name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
             fs::write(format!("_site/{user}/{page}.html"), html)?;
             fs::write(
                 format!("_site/{user}/{page}.json"),

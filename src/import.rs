@@ -1,3 +1,4 @@
+pub mod features;
 use super::*;
 use scraper::{ElementRef, Html, Selector};
 use std::{process::Command, thread::sleep, time::Duration};
@@ -226,6 +227,12 @@ pub fn sync(users: &[&str]) -> Result<()> {
         return Ok(());
     }
     extras(users)?;
+    if let Err(e) = features::showcase(users) {
+        eprintln!("Keeping previous featured films: {e}");
+    }
+    if let Err(e) = features::friends(users) {
+        eprintln!("Keeping previous friends rankings: {e}");
+    }
     if let Err(e) = recommendations(users) {
         eprintln!("Keeping previous recommendations: {e}");
     }
@@ -431,14 +438,12 @@ fn published(user: &str) -> Result<V> {
         let likes = attr(root, "[data-like-count]", "data-like-count")
             .unwrap_or("0")
             .parse::<u64>()?;
-        let slugs = doc
-            .select(&sel(
-                ".posteritem [data-item-slug],.griditem [data-item-slug]",
-            ))
-            .filter_map(|a| a.attr("data-item-slug"))
-            .take(5)
-            .collect::<Vec<_>>();
-        Ok(json!({"date":date,"title":names[url],"likes":likes,"url":url,"films":slugs}))
+        let mut list = features::list_details(&doc);
+        list["date"] = json!(date);
+        list["url"] = json!(url);
+        list["title"] = json!(names[url]);
+        list["likes"] = json!(likes);
+        Ok(list)
     });
     ensure!(rows.len() == urls.len(), "incomplete lists");
     Ok(json!(rows.into_iter().map(|(_, v)| v).collect::<Vec<_>>()))
