@@ -197,3 +197,6 @@ summary:hover{color:var(--blue)}
 .covers.expandable{grid-template-columns:repeat(6,minmax(0,1fr))}
 .eight .stars{font-size:10px}
 }
+.themes>div,.genres>div,.rank span{min-width:0}
+.rank b{flex-shrink:0}
+.people>a{min-width:0;overflow-wrap:anywhere}
