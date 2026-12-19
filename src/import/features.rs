@@ -159,20 +159,10 @@ fn review(path: &str) -> Result<String> {
 pub fn showcase(users: &[&str]) -> Result<()> {
     let cat = read("catalogue")?;
     for user in users {
-        let m = read(user)?;
         let extra = read(&format!("{user}-extras"))?;
         let key = format!("{user}-features");
         let mut out = read(&key).unwrap_or(json!({}));
         let mut cache = json!({});
-        let mut years = BTreeMap::<String, Vec<(&str, i32)>>::new();
-        for d in array(&m["diary"]) {
-            let y = &text(&d["date"])[..4];
-            let slug = text(&d["slug"]);
-            let rows = years.entry(y.to_string()).or_default();
-            if !rows.iter().any(|r| r.0 == slug) {
-                rows.push((slug, (d["rating"].as_f64().unwrap_or_default() * 2.) as i32));
-            }
-        }
         let review_paths = extra["reviews"]
             .as_object()
             .into_iter()
@@ -184,31 +174,24 @@ pub fn showcase(users: &[&str]) -> Result<()> {
         }
         let mut jobs = vec![];
         let mut top = json!({});
-        for (y, mut rows) in years.into_iter().rev() {
-            let list = array(&extra["lists"]).iter().find(|l| l["tag"] == y);
-            rows.retain(|r| r.1 > 0);
-            rows.sort_by_key(|r| std::cmp::Reverse(r.1));
-            let mut block = if let Some(l) = list {
-                l.clone()
-            } else {
-                if rows.len() < 2 {
-                    continue;
-                }
-                json!({"title":format!("Highest rated in {y}"),"count":rows.len(),"url":format!("/{user}/diary/for/{y}/by/rating/"),"films":rows.iter().take(20).map(|r|r.0).collect::<Vec<_>>()})
+        for list in array(&extra["lists"]) {
+            let Some(y) = list["tag"].as_str() else {
+                continue;
             };
+            let mut block = list.clone();
             let slug = text(&block["films"][0]).to_owned();
             if slug.is_empty() {
                 continue;
             }
             if !block["backdrop"].is_string() {
-                if out["top"][&y]["films"][0] == slug {
-                    block["backdrop"] = out["top"][&y]["backdrop"].clone();
+                if out["top"][y]["films"][0] == slug {
+                    block["backdrop"] = out["top"][y]["backdrop"].clone();
                 }
                 if !block["backdrop"].is_string() {
                     jobs.push(slug);
                 }
             }
-            top[&y] = block;
+            top[y] = block;
         }
         let backdrops = parallel(&jobs, |s| {
             let doc = get(&format!("/film/{s}/"))?;

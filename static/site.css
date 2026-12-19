@@ -290,3 +290,7 @@ main{overflow:clip}
 .compare small{font-size:11px}
 .compare small span{font-size:10px}
 }
+#share{width:100%;height:100%}
+#share::after{content:"↗";font-size:14px;margin-left:8px;vertical-align:middle}
+.bars>.empty i{height:2px;background:#456}
+.gallery:not(.compare) small,.eight small{color:#789;font-size:15px}

@@ -7,7 +7,7 @@
 <div class="scene"><img src="{{ block.backdrop or features.covers[lead] or s.films[lead].poster }}" alt=""></div>
 <div class="ranked-list">
 <div class="feature-title"><a href="https://letterboxd.com{{ block.url }}">{{ block.title }}</a>
-<small><img src="{{ avatar }}" alt="">{{ block.count }} {{ "films" if block.tag else "rated films" }}</small></div>
+<small><img src="{{ avatar }}" alt="">{{ block.count }} films</small></div>
 {% for slug in block.films %}{% set f=s.films[slug] %}
 <a class="poster" href="https://letterboxd.com/film/{{ slug }}/" title="{{ f.title or slug }}"><img loading="lazy" src="{{ features.covers[slug] or f.poster }}" alt="{{ f.title or slug }}"><b>{{ loop.index }}</b></a>
 {% endfor %}

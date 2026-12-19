@@ -25,7 +25,7 @@ fn activity(start: NaiveDate, end: NaiveDate, items: &[&V]) -> Result<V> {
             json!(format!("{}—{}", first.format("%b %-d"), last.day()))
         } else {
             json!(format!(
-                "{} – {}",
+                "{}—{}",
                 first.format("%b %-d"),
                 last.format("%b %-d")
             ))
@@ -73,7 +73,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
     }
     let partial = |n: usize| {
         if covered && n > 0 {
-            format!("≥{n}")
+            n.to_string()
         } else {
             "—".to_string()
         }
@@ -83,18 +83,10 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
     let (mut reviews, mut rewatches, mut premieres) = (0, 0, 0);
     let mut grid = vec![];
     let mut seen = BTreeSet::new();
-    let mut top = [vec![], vec![]];
     for e in &entries {
         let slug = text(&e["slug"]);
         if seen.insert(slug) {
             grid.push(slug);
-            if let Some(r) = films[slug]["rating"].as_f64()
-                && let Some(y) = films[slug]["year"].as_i64()
-                && y <= start.year() as i64
-            {
-                top[usize::from(y < start.year() as i64)]
-                    .push((std::cmp::Reverse((r * 2.) as i32), slug));
-            }
         }
     }
     for (i, e) in entries.iter().rev().enumerate() {
@@ -139,10 +131,6 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         }
     }
     marks.sort_by_key(|v| text(&v["label"]).ends_with("th"));
-    let top = top.map(|mut t| {
-        t.sort_by_key(|v| v.0);
-        t.into_iter().map(|v| v.1).take(16).collect::<Vec<_>>()
-    });
     let mut extremes = vec![];
     for (key, high, low) in [
         ("average", "Highest average", "Lowest average"),
@@ -204,7 +192,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         [format!("{:.1}", minutes as f64 / 60.), "Hours"]
     ]);
     Ok(
-        json!({"totals":totals,"current":start.year()==Utc::now().year(),"top":top,"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} Premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not Reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
+        json!({"totals":totals,"current":start.year()==Utc::now().year(),"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} Premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not Reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
     )
 }
 
@@ -229,7 +217,7 @@ fn partial_weeks_and_rewatches() {
             [2, "Diary Entries"],
             [1, "Review"],
             [1, "List"],
-            ["≥3", "Likes"],
+            ["3", "Likes"],
             ["—", "Comments"],
             ["2.5", "Hours"]
         ])
@@ -241,6 +229,6 @@ fn partial_weeks_and_rewatches() {
     assert_eq!(s["spread"][8]["n"], 1);
     assert_eq!(s["grid"], json!(["a"]));
     assert_eq!(s["marks"][0]["date"], "Jan 4");
-    assert_eq!(s["watched"], "≥1");
+    assert_eq!(s["watched"], "1");
     assert_eq!(s["pies"][1], json!(["Watches", "Re-watches", 1, 1]));
 }

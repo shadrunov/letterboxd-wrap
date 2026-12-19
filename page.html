@@ -38,7 +38,7 @@
 <section class="yir-block timeline">
 {{ heading("By year",["Films","Ratings","Diary"]) }}
 {% for chart in s.charts %}<div class="panel yir-by-year-wrapper" {% if not loop.first %}hidden{% endif %}>
-{% set diary=loop.index==3 %}<div class="bars">{% for b in chart %}<a href="{{ base }}{{ 'diary/for/' if diary else 'films/year/' }}{{ b.year }}/" aria-label="{{ b.year }} · {{ b.label }}" style="--h:{{ b.height }}%;--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.label }}|{{ b.year }}"><i></i></a>{% endfor %}</div>
+{% set diary=loop.index==3 %}<div class="bars">{% for b in chart %}<a href="{{ base }}{{ 'diary/for/' if diary else 'films/year/' }}{{ b.year }}/" aria-label="{{ b.year }} · {{ b.label }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ b.height }}%;--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.label }}|{{ b.year }}"><i></i></a>{% endfor %}</div>
 <div class="axis"><span>{{ chart[0].year }}</span><span>{{ chart[-1].year }}</span></div></div>{% endfor %}
 </section>
 {% if s.decades %}<section class="yir-block">{{ heading("Highest rated decades") }}
@@ -66,7 +66,7 @@
 {% else %}<small>No matching collections</small>{% endfor %}</div>{% endfor %}</section>{% endif %}
 {% for title in ["Most watched","Rated higher than average","Rated lower than average"] %}
 {% set idx=loop.index0 %}{% if s.posters[idx] %}<section class="yir-block">{{ heading(title) }}<div class="gallery {{ 'compare' if idx }}">
-{% for slug in s.posters[idx] %}{% set f=s.films[slug] %}<div>{{ poster(slug) }}{% if idx==0 %}{{ f.views }} watches{% else %}{{ comparison(f) }}{% endif %}</div>{% endfor %}
+{% for slug in s.posters[idx] %}{% set f=s.films[slug] %}<div>{{ poster(slug) }}{% if idx==0 %}<small>{{ f.views }} watches</small>{% else %}{{ comparison(f) }}{% endif %}</div>{% endfor %}
 </div></section>{% endif %}{% endfor %}
 {% endif %}
 {% for key in ["Cast","Directors"] %}<section class="yir-block">{{ heading(key,modes) }}

@@ -364,7 +364,10 @@ pub fn build(users: &[&str]) -> Result<()> {
             let picks = years
                 .iter()
                 .copied()
-                .filter(|y| (year.is_empty() || *y == year) && features["top"][*y].is_object())
+                .filter(|y| {
+                    (year.is_empty() || *y == year)
+                        && features["top"][*y]["tag"].as_str() == Some(*y)
+                })
                 .take(4)
                 .collect::<Vec<_>>();
             let html=env.get_template("page.html")?.render(context!{user,users,year,years,account_years,picks,features,friends=>friends[year],roles=>enrich::ROLES.iter().map(|r|r.0).collect::<Vec<_>>(),name=>m["name"],avatar=>m["avatar"],checked=>m["feed_checked"],updated=>&text(&m["updated"])[..10],s=>stats,world,photos})?;
@@ -483,6 +486,8 @@ fn report_links_and_sections() {
                 ["diary/for/2024/", "reviews/for/2024/", "lists/", "likes/"]
             );
             assert!(html.contains("By week"));
+            assert!(!html.contains("Highest rated films"));
+            assert!(html.contains("No films|Week 1|"));
             assert!(!html.contains("By year"));
             assert!(html.contains("year in film"));
         }
