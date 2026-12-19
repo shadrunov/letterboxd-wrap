@@ -30,6 +30,26 @@ fn array(v: &V) -> &[V] {
 fn text(v: &V) -> &str {
     v.as_str().unwrap_or_default()
 }
+fn has_snapshot(user: &str) -> Result<bool> {
+    Ok(std::path::Path::new(&format!("data/{user}.json")).try_exists()?)
+}
+
+fn published_users<'a>(users: &[&'a str]) -> Result<Vec<&'a str>> {
+    let mut ready = Vec::new();
+    for &user in users {
+        if has_snapshot(user)? {
+            ready.push(user);
+        } else {
+            eprintln!("{user}: waiting for first full import");
+        }
+    }
+    ensure!(
+        !ready.is_empty(),
+        "no complete accounts available for publication"
+    );
+    Ok(ready)
+}
+
 fn main() -> Result<()> {
     let config = fs::read_to_string("accounts.txt")?;
     let users: Vec<_> = config.split_whitespace().collect();
@@ -58,6 +78,7 @@ fn main() -> Result<()> {
         "build" => (),
         _ => anyhow::bail!("unknown command {cmd}"),
     }
+    let users = published_users(&users)?;
     stats::build(&users)?;
     if cmd == "sync" {
         import::portraits(&users)?;

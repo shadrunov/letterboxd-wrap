@@ -16,6 +16,7 @@ pub fn get(path: &str) -> Result<Html> {
     ensure!(path.starts_with('/'));
     sleep(Duration::from_millis(800));
     let out = Command::new(std::env::var("CURL_IMPERSONATE").unwrap_or("curl_chrome154".into()))
+        .env_remove("CURL_IMPERSONATE")
         .args([
             "-fsSL",
             "--max-time",
@@ -66,9 +67,9 @@ fn rating(row: ElementRef) -> Option<f64> {
         .classes()
         .find_map(|s| Some(s.strip_prefix("rated-")?.parse::<f64>().ok()? / 2.))
 }
-fn member(user: &str) -> Result<V> {
+fn library(path: &str) -> Result<V> {
     let mut data = json!({"films":{},"diary":[]});
-    pages(&format!("/{user}/films/"), "li.griditem", |root, row| {
+    pages(path, "li.griditem", |root, row| {
         if data["name"].is_null() {
             data["name"] = json!(attr(root, ".avatar img", "alt")?);
             data["avatar"] = json!(attr(root, ".avatar img", "src")?);
@@ -83,6 +84,17 @@ fn member(user: &str) -> Result<V> {
         data["films"][slug] = json!({"title":attr(row,"img","alt")?,"year":year,"rating":rating(row),"liked":row.select(&sel(".icon-liked")).next().is_some()});
         Ok(())
     })?;
+    Ok(data)
+}
+
+fn member(user: &str) -> Result<V> {
+    let mut data = match library(&format!("/{user}/films/")) {
+        Err(err) if !has_snapshot(user)? => {
+            eprintln!("{user}: {err}. Trying the alphabetical library.");
+            library(&format!("/{user}/films/by/name/"))?
+        }
+        result => result?,
+    };
     let mut ids = BTreeSet::new();
     pages(
         &format!("/{user}/diary/films/"),
@@ -212,43 +224,91 @@ fn list(url: &str) -> Result<V> {
     Ok(json!(items))
 }
 pub fn sync(users: &[&str]) -> Result<()> {
-    let mut incremental = false;
-    for u in users {
-        match member(u) {
-            Ok(m) => save(u, &m)?,
+    let mut full = Vec::new();
+    let mut cat = read("catalogue")?;
+    for &user in users {
+        let saved = has_snapshot(user)?;
+        match member(user) {
+            Ok(m) => {
+                if !fill_catalogue(&m, &mut cat)? {
+                    eprintln!(
+                        "::warning::{user}: incomplete film metadata, deferring update until next sync"
+                    );
+                    continue;
+                }
+                save(user, &m)?;
+                full.push(user);
+            }
+            Err(e) if !saved => {
+                eprintln!("::warning::{user}: first import deferred until next sync: {e}");
+            }
             Err(e) => {
                 eprintln!("Full library unavailable: {e}. Checking RSS.");
-                feed::refresh(u)?;
-                incremental = true;
+                let mut m = read(user)?;
+                if let Err(e) = feed::refresh(user, &mut m) {
+                    eprintln!("::warning::{user}: keeping saved library: {e}");
+                } else if fill_catalogue(&m, &mut cat)? {
+                    save(user, &m)?;
+                } else {
+                    eprintln!(
+                        "::warning::{user}: keeping saved library until film metadata is available"
+                    );
+                }
             }
         }
     }
-    missing(users)?;
-    if incremental {
+    drop(cat);
+    nano()?;
+    if full.is_empty() {
         return Ok(());
     }
-    extras(users)?;
-    if let Err(e) = features::showcase(users) {
-        eprintln!("Keeping previous featured films: {e}");
+    extras(&full)?;
+    for user in full {
+        if let Err(e) = features::showcase(&[user]) {
+            eprintln!("{user}: keeping previous featured films: {e}");
+        }
+        if let Err(e) = features::friends(&[user]) {
+            eprintln!("{user}: keeping previous friends rankings: {e}");
+        }
     }
-    if let Err(e) = features::friends(users) {
-        eprintln!("Keeping previous friends rankings: {e}");
-    }
-    if let Err(e) = recommendations(users) {
+    if let Err(e) = recommendations(&published_users(users)?) {
         eprintln!("Keeping previous recommendations: {e}");
     }
     refresh_lists()
 }
+
+fn fill_catalogue(member: &V, cat: &mut V) -> Result<bool> {
+    let needed = member["films"]
+        .as_object()
+        .context("missing films")?
+        .keys()
+        .filter(|slug| cat[*slug].is_null())
+        .cloned()
+        .collect::<Vec<_>>();
+    let mut complete = true;
+    for batch in needed.chunks(50) {
+        let rows = parallel(batch, |slug| metadata(&get(&format!("/film/{slug}/"))?));
+        println!("Loaded {} of {} films", rows.len(), batch.len());
+        if rows.is_empty() {
+            return Ok(false);
+        }
+        complete &= rows.len() == batch.len();
+        for (slug, film) in rows {
+            cat[slug] = film;
+        }
+        save("catalogue", cat)?;
+    }
+    Ok(complete)
+}
+
 pub fn missing(users: &[&str]) -> Result<()> {
     let mut cat = read("catalogue")?;
-    for u in users {
-        for slug in read(u)?["films"].as_object().unwrap().keys() {
-            if cat[slug].is_null() {
-                cat[slug] = metadata(&get(&format!("/film/{slug}/"))?)?;
-            }
-        }
+    for user in users {
+        ensure!(
+            fill_catalogue(&read(user)?, &mut cat)?,
+            "missing film metadata for {user}"
+        );
     }
-    save("catalogue", &cat)?;
     nano()
 }
 fn refresh_lists() -> Result<()> {

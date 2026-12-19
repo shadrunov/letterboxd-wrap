@@ -1,7 +1,7 @@
 use super::*;
 use std::process::Command;
 
-pub fn refresh(user: &str) -> Result<()> {
+pub fn refresh(user: &str, m: &mut V) -> Result<()> {
     let output = Command::new("curl")
         .args([
             "-fsSL",
@@ -17,11 +17,10 @@ pub fn refresh(user: &str) -> Result<()> {
         "RSS unavailable for {user}: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let mut m = read(user)?;
-    let count = merge(&mut m, &String::from_utf8(output.stdout)?)?;
+    let count = merge(m, &String::from_utf8(output.stdout)?)?;
     println!("{user}: public feed caught up, {count} new entries");
     m["feed_checked"] = json!(chrono::Utc::now().format("%F").to_string());
-    save(user, &m)
+    Ok(())
 }
 
 // The feed is newest first. Only append when the last saved viewing
