@@ -197,16 +197,11 @@ main{overflow:clip}
 .legend span{border-bottom:2px solid #456;padding-bottom:1px}
 .legend span:first-child{border-color:#00e054}
 .pie{width:150px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#00e054 var(--p),#456 0);margin:18px auto 0}
-.distribution{grid-template-columns:2fr 1fr;align-items:end}
+
 .distribution .bars{width:min(100%,425px);margin:auto;height:100px;align-items:end}
 .distribution .bars>a{height:100%}
 .distribution .bars span{color:#00c135;line-height:1;margin:0 6px}
 .distribution h4{margin:20px auto 0}
-.watchlist{width:150px;margin:auto;border:1px solid #303840;border-radius:4px;overflow:hidden}
-.watchlist div{height:69px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:38px}
-.watchlist div svg{width:36px;color:#00c135}
-.watchlist path{stroke:none}
-.watchlist small{background:#303840;color:#bcd;text-transform:uppercase;margin:0;line-height:29px;font-size:15px}
 .favorites{grid-template-columns:repeat(2,minmax(0,1fr));gap:90px;text-align:left;padding-block:20px}
 .favorites>div:only-child{grid-column:1/-1}
 .card{display:grid;grid-template-columns:110px auto;gap:20px;max-width:710px;margin:auto}
@@ -247,7 +242,7 @@ main{overflow:clip}
 .crew{margin-left:0}
 }
 @media(max-width:850px){
-.yir-member-header.-period .yir-member-stats>.statistic{flex-basis:33.333%}
+.yir-member-header.-period .yir-member-stats>.statistic{flex-basis:50%;max-width:50%}
 .yir-member-header.-period .yir-member-title{padding-top:55px;margin-bottom:6px}
 .yir-member-header:is(.-period,.-all-time) .yir-member-subtitle{font-size:14px;margin-bottom:14px}
 .yir-member-header:is(.-period,.-all-time) .yir-member-subtitle .avatar{width:24px;height:24px}
@@ -283,7 +278,7 @@ main{overflow:clip}
 .bars,.axis{margin-inline:0}
 .legend{flex-direction:column;align-items:center;gap:5px}
 .pies{gap:4px}
-.distribution{grid-template-columns:1fr;gap:30px}
+
 .extremes{grid-template-columns:repeat(2,1fr);font-size:14px}
 .extremes small{font-size:14px}
 .card{grid-template-columns:26% auto;gap:14px}

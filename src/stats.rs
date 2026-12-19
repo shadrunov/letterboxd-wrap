@@ -500,10 +500,10 @@ fn report_links_and_sections() {
             assert!(html.contains("By year"));
             assert!(!html.contains("By week"));
         } else {
-            assert_eq!(
-                links,
-                ["diary/for/2024/", "reviews/for/2024/", "lists/", "likes/"]
-            );
+            assert_eq!(links, ["diary/for/2024/", "reviews/for/2024/"]);
+            assert!(!html.contains("watchlist/"));
+            assert!(!html.contains(">Comments</span>"));
+            assert!(!html.contains(">Likes</span>"));
             assert!(html.contains("By week"));
             assert!(!html.contains("Highest rated films"));
             assert!(html.contains("No films|Week 1|"));
