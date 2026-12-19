@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ name }}’s {{ year or "all-time" }} stats • Wrap</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css?v=zero-bars-2">
 <script defer src="../site.js"></script>
 </head><body>
 <div class="mast"><nav><a class="brand" href="../">wrap.</a>
@@ -38,7 +38,7 @@
 <section class="yir-block timeline">
 {{ heading("By year",["Films","Ratings","Diary"]) }}
 {% for chart in s.charts %}<div class="panel yir-by-year-wrapper" {% if not loop.first %}hidden{% endif %}>
-{% set diary=loop.index==3 %}<div class="bars">{% for b in chart %}<a href="{{ base }}{{ 'diary/for/' if diary else 'films/year/' }}{{ b.year }}/" aria-label="{{ b.year }} · {{ b.label }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ b.height }}%;--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.label }}|{{ b.year }}"><i></i></a>{% endfor %}</div>
+{% set diary=loop.index==3 %}<div class="bars">{% for b in chart %}<a href="{{ base }}{{ 'diary/for/' if diary else 'films/year/' }}{{ b.year }}/" aria-label="{{ b.year }} · {{ b.label }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }};--i:{{ loop.index0 / chart|length * 100 }}%" data-tip="{{ b.label }}|{{ b.year }}"><i></i></a>{% endfor %}</div>
 <div class="axis"><span>{{ chart[0].year }}</span><span>{{ chart[-1].year }}</span></div></div>{% endfor %}
 </section>
 {% if s.decades %}<section class="yir-block">{{ heading("Highest rated decades") }}

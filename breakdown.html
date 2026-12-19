@@ -2,7 +2,7 @@
 <div class="pies">{% for first,second,n,m in a.pies %}
 <div><div class="legend"><span data-tip="{{ n }} films">{{ first }}</span><span data-tip="{{ m }} films">{{ second }}</span></div>
 <div class="pie" style="--p:{{ 100*n/(n+m) }}%" data-tip="{{ first }} · {{ n }} / {{ second }} · {{ m }}" aria-label="{{ first }} {{ n }}, {{ second }} {{ m }}"></div></div>{% endfor %}</div>
-<div class="distribution"><div><div class="bars"><span>★</span>{% for b in a.spread %}<a href="{{ scope }}rated/{{ loop.index/2 }}/" data-tip="{{ stars(loop.index/2) }}|{{ b.n }} {{ 'film' if b.n==1 else 'films' }}" aria-label="{{ loop.index/2 }} stars · {{ b.n }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ b.height }}%"><i></i></a>{% endfor %}<span>★★★★★</span></div>
+<div class="distribution"><div><div class="bars"><span>★</span>{% for b in a.spread %}<a href="{{ scope }}rated/{{ loop.index/2 }}/" data-tip="{{ stars(loop.index/2) }}|{{ b.n }} {{ 'film' if b.n==1 else 'films' }}" aria-label="{{ loop.index/2 }} stars · {{ b.n }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }}"><i></i></a>{% endfor %}<span>★★★★★</span></div>
 <h4>{{ year }} ratings</h4></div>
 <a href="{{ base }}watchlist/"><div class="watchlist"><div aria-label="Watched {{ a.watched }}"><svg viewBox="0 0 36 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 10Q18 -10 36 10Q18 30 0 10M12 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M15 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></svg>{{ a.watched }}</div><small>Added {{ a.added }}</small></div><h4>Watchlist</h4></a></div>
 </section>

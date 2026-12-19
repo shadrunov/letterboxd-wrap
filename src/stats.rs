@@ -61,10 +61,16 @@ fn chart(groups: &BTreeMap<i64, Group>, ratings: bool) -> V {
                 } else {
                     count as f64
                 };
-                let label = if ratings {
+                let label = if ratings && val == 0. {
+                    "No ratings".to_owned()
+                } else if ratings {
                     format!("{val:.2} ★")
                 } else {
-                    format!("{count} films")
+                    match count {
+                        0 => "No films".to_owned(),
+                        1 => "1 film".to_owned(),
+                        _ => format!("{count} films"),
+                    }
                 };
                 json!({"year":year,"height":(1000.*val/max).round()/10.,"label":label})
             })
@@ -462,11 +468,24 @@ fn report_links_and_sections() {
     use scraper::{Html, Selector};
     let mut env = Environment::new();
     templates(&mut env).unwrap();
-    let m = json!({"films":{"a":{"year":2024,"rating":4}},"diary":[{"date":"2024-06-02","slug":"a","rating":4,"review":true}]});
+    let m = json!({"films":{"a":{"year":2024,"rating":4},"b":{"year":2022,"rating":3}},"diary":[{"date":"2024-06-02","slug":"a","rating":4,"review":true}]});
     for year in ["", "2024"] {
         let stats = calculate(&m, &json!({"a":{"minutes":90}}), year, &json!({})).unwrap();
         let html=env.get_template("page.html").unwrap().render(context!{user=>"member",users=>["member"],year,years=>["2024"],account_years=>json!({"member":["2024"]}),name=>"Member",s=>stats,world=>json!({}),photos=>json!({}),roles=>Vec::<String>::new()}).unwrap();
         let doc = Html::parse_document(&html);
+        for chart in doc.select(&Selector::parse(".bars").unwrap()) {
+            let empty = chart
+                .select(&Selector::parse(".empty").unwrap())
+                .collect::<Vec<_>>();
+            if !year.is_empty() || chart.select(&Selector::parse("a").unwrap()).count() > 1 {
+                assert!(!empty.is_empty());
+            }
+            assert!(
+                empty
+                    .iter()
+                    .all(|e| e.attr("style").unwrap().contains("--h:2px"))
+            );
+        }
         let links = doc
             .select(&Selector::parse(".statistic a").unwrap())
             .map(|a| {
