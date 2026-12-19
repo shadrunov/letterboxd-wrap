@@ -50,7 +50,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         .filter(select)
         .collect::<Vec<_>>();
     let mut dates = BTreeSet::new();
-    let (mut likes, mut comments, mut added) = (0, 0, 0);
+    let (mut likes, mut added) = (0, 0);
     let mut watched = BTreeSet::new();
     let mut diary = BTreeMap::<_, BTreeSet<_>>::new();
     for entry in array(&m["diary"]) {
@@ -64,7 +64,6 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         if in_year {
             dates.insert(date);
             likes += v["likes"].as_u64().unwrap_or_default();
-            comments += v["comments"].as_u64().unwrap_or_default();
         }
         for (slug, _) in v["added"].as_object().into_iter().flatten() {
             if in_year {
@@ -201,7 +200,6 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         [reviews, if reviews == 1 { "Review" } else { "Reviews" }],
         [list_count, if lists.len() == 1 { "List" } else { "Lists" }],
         [partial(likes as usize), "Likes"],
-        [partial(comments as usize), "Comments"],
         [format!("{:.1}", minutes as f64 / 60.), "Hours"]
     ]);
     Ok(
@@ -231,7 +229,6 @@ fn partial_weeks_and_rewatches() {
             [1, "Review"],
             [1, "List"],
             ["3", "Likes"],
-            ["—", "Comments"],
             ["2.5", "Hours"]
         ])
     );
@@ -254,18 +251,15 @@ fn incomplete_activity_and_cross_year_watchlist() {
     {"slug":"b","date":"2024-02-01"},
     {"slug":"b","date":"2025-01-01"}],
     "extras":{"events":{
-      "2024-12-30":{"added":{"a":true},"comments":0},
-      "2025-01-01":{"added":{"b":true},"comments":2}
+      "2024-12-30":{"added":{"a":true}},
+      "2025-01-01":{"added":{"b":true}}
     }}});
     let annual = |year| report(&m, year, &json!({}), &json!({}), 0).unwrap();
     let first = annual("2024");
     assert_eq!(first["watched"], "—");
-    assert_eq!(first["totals"][4][0], "—");
     let second = annual("2025");
     assert_eq!(second["watched"], "2");
     assert_eq!(second["added"], "1");
-    assert_eq!(second["totals"][4][0], "2");
     let last = annual("2026");
     assert_eq!(last["watched"], "—");
-    assert_eq!(last["totals"][4][0], "—");
 }

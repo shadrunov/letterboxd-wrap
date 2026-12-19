@@ -12,6 +12,12 @@ Rust generates static all-time and calendar-year reports, with a matching JSON f
 - GitHub Actions runs only on pushes to main. Each run refreshes both libraries, diaries and featured lists, fills missing film and portrait data, saves snapshots and deploys to Pages. If a full import fails, the workflow looks for new diary entries in public RSS and requires overlap with the latest saved viewing. It keeps existing lists and credits during this fallback. Edits, deletions, backdated viewings and watched films without diary entries need a full import. If neither source can be reconciled, deployment stops. Failed individual list reads keep the previous list. A newly added account needs a sync before an offline build.
 - The HTML parser depends on Letterboxd markup and availability. Cached metadata, including community averages, is a snapshot from first import. Remove a film's catalogue entry before syncing to refresh that film.
 
+## Watchlist archive
+
+Each push to main runs `cargo run --locked -- archive` for the accounts in `accounts.txt`. The latest complete public watchlist replaces `data/watchlists/YYYY/username.json` for the current UTC year. A failed or incomplete fetch preserves the previous file. Git history retains older revisions. The site does not publish an archive view.
+
+Each snapshot records the capture time and maps Letterboxd IDs to film slugs. The last successful push of the year supplies the baseline for matching next year's diary. Films added later are outside that baseline. A removal alone does not establish a watch.
+
 ## Counting rules
 
 All-time film counts use distinct public watched films. Hours count each film at least once plus additional diary viewings. Year reports use only that year's diary and its latest entry per film for ratings. Unknown runtimes are omitted. Streaks count consecutive Monday–Sunday weeks with a viewing. Annual hours, weekly activity and ratings spread include repeat viewings. Ratings exclude unrated films.
@@ -49,7 +55,7 @@ Compared with [Scott’s 2024](https://letterboxd.com/scottinterrante/year/2024/
 | Diary Entries, Reviews, Lists, Likes | The first two links retain the year. Lists and Likes open the full profile sections. Reviews count public diary review links. Lists use the publication dates of lists still public. |
 | Longest streak | Links to the month of the first viewing in the longest run. Equal runs use the earliest one. |
 | By week, milestones, breakdown | Average per month and week use elapsed calendar periods. Weeks stop at year boundaries. Premieres use the film year. The watched grid uses distinct titles in reverse diary order. |
-| Likes, comments and watchlist | Public recent activity ends after a short window. These partial counts accumulate across imports, using UTC dates and the highest observed daily counts to avoid counting the same page twice. These partial counts remain in the JSON only. Annual pages omit all three because the feed cannot establish full-year totals. Watched counts distinct films whose first diary entry on or after a recorded addition falls in the report year, including additions from earlier years. Manual removals are unavailable. |
+| Likes and watchlist | Public recent activity ends after a short window. These partial counts accumulate across imports, using UTC dates and the highest observed daily counts to avoid counting the same page twice. These partial counts remain in the JSON only. Annual pages omit both because the feed cannot establish full-year totals. Watched counts distinct films whose first diary entry on or after a recorded addition falls in the report year, including additions from earlier years. Manual removals are unavailable. |
 | Most liked and highs and lows | Review and list links use public like counts at import. Popularity uses rating count. Release dates use the earliest listed date. |
 | Unseen films | Wrap takes the public release-year ranking and excludes each account’s entire watched library. The separate friends ranking averages public ratings by release year among followed accounts. At least 10% must have rated each film. Wrap stores only the aggregate top twelve and refreshes the current and previous years on full sync. Letterboxd’s weighting may differ. |
 

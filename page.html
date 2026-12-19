@@ -13,7 +13,7 @@
 {% set a=s.annual %}
 {% set base="https://letterboxd.com/"~user~"/" %}
 {% set scope=base~("diary/for/"~year~"/" if year else "films/") %}
-{% set links=["diary/for/"~year~"/","reviews/for/"~year~"/","lists/","","",""] if year else ["films/","","","","diary/for/"~s.month~"/" if s.month else "",""] %}
+{% set links=["diary/for/"~year~"/","reviews/for/"~year~"/","lists/","",""] if year else ["films/","","","","diary/for/"~s.month~"/" if s.month else "",""] %}
 <header class="yir-member-header {{ '-period' if year else '-all-time' }}">
 <div class="constraint">
 <h1 class="yir-member-title">{{ year or "A Life in Film" }}<button class="popmenu-link" popovertarget="years" aria-label="Select year"></button></h1>
@@ -22,7 +22,7 @@
 <div class="sharing"><button id="share">Share</button></div>
 {% include 'pattern.html' %}
 </div><div class="grid"></div>
-<div class="yir-member-stats">{% for value,label in s.totals %}{% if not year or (label not in ["Comments","Likes"] and value != "—" and (label != "Hours" or not s.unknown)) %}<h4 class="yir-member-statistic statistic">{% set link=links[loop.index0] %}{% if link %}<a href="{{ base }}{{ link }}">{% endif %}<span class="value">{{ value }}</span><span class="definition">{{ label }}</span>{% if link %}</a>{% endif %}</h4>{% endif %}{% endfor %}</div>
+<div class="yir-member-stats">{% for value,label in s.totals %}{% if not year or (label != "Likes" and value != "—" and (label != "Hours" or not s.unknown)) %}<h4 class="yir-member-statistic statistic">{% set link=links[loop.index0] %}{% if link %}<a href="{{ base }}{{ link }}">{% endif %}<span class="value">{{ value }}</span><span class="definition">{{ label }}</span>{% if link %}</a>{% endif %}</h4>{% endif %}{% endfor %}</div>
 
 </header>
 {% macro heading(title,tabs=[]) %}

@@ -1,4 +1,5 @@
 pub mod features;
+pub mod watchlist;
 use super::*;
 use scraper::{ElementRef, Html, Selector};
 use std::{process::Command, thread::sleep, time::Duration};
@@ -493,13 +494,8 @@ fn activity(user: &str) -> Result<V> {
                 .find(|x| !x.is_empty())
                 .unwrap_or("");
             let v = page.entry(date).or_insert_with(|| json!({}));
-            if action.starts_with("liked") || action.starts_with("commented") {
-                let key = if action.starts_with("liked") {
-                    "likes"
-                } else {
-                    "comments"
-                };
-                v[key] = json!(v[key].as_u64().unwrap_or(0) + 1);
+            if action.starts_with("liked") {
+                v["likes"] = json!(v["likes"].as_u64().unwrap_or(0) + 1);
             } else if action.starts_with("added")
                 && summary
                     .select(&sel("a[href$='/watchlist/']"))
@@ -515,11 +511,11 @@ fn activity(user: &str) -> Result<V> {
             if daily[date].is_null() {
                 daily[date] = json!({});
             }
-            for k in ["likes", "comments"] {
-                daily[date][k] = json!(
-                    daily[date][k].as_u64().unwrap_or_default() + v[k].as_u64().unwrap_or_default()
-                );
-            }
+
+            daily[date]["likes"] = json!(
+                daily[date]["likes"].as_u64().unwrap_or_default()
+                    + v["likes"].as_u64().unwrap_or_default()
+            );
             if let Some(added) = v["added"].as_object() {
                 for s in added.keys() {
                     daily[date]["added"][s] = json!(true);
@@ -566,9 +562,11 @@ pub fn events(users: &[&str]) -> Result<()> {
         let mut data = read(&key)?;
         let events = activity(user)?;
         for (day, v) in events.as_object().unwrap() {
-            for k in ["likes", "comments"] {
-                data["events"][day][k] = json!(v[k].as_u64().max(data["events"][day][k].as_u64()));
-            }
+            data["events"][day]["likes"] = json!(
+                v["likes"]
+                    .as_u64()
+                    .max(data["events"][day]["likes"].as_u64())
+            );
             for (slug, _) in v["added"].as_object().into_iter().flatten() {
                 data["events"][day]["added"][slug] = json!(true);
             }
