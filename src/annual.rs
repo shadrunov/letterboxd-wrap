@@ -49,33 +49,46 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         .iter()
         .filter(select)
         .collect::<Vec<_>>();
-    let mut events = extra["events"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter(|(k, _)| k.starts_with(year))
-        .peekable();
-    let covered = events.peek().is_some();
+    let mut dates = BTreeSet::new();
     let (mut likes, mut comments, mut added) = (0, 0, 0);
     let mut watched = BTreeSet::new();
-    for (date, v) in events {
-        likes += v["likes"].as_u64().unwrap_or_default();
-        comments += v["comments"].as_u64().unwrap_or_default();
+    let mut diary = BTreeMap::<_, BTreeSet<_>>::new();
+    for entry in array(&m["diary"]) {
+        diary
+            .entry(text(&entry["slug"]))
+            .or_default()
+            .insert(text(&entry["date"]));
+    }
+    for (date, v) in extra["events"].as_object().into_iter().flatten() {
+        let in_year = date.starts_with(year);
+        if in_year {
+            dates.insert(date);
+            likes += v["likes"].as_u64().unwrap_or_default();
+            comments += v["comments"].as_u64().unwrap_or_default();
+        }
         for (slug, _) in v["added"].as_object().into_iter().flatten() {
-            added += 1;
-            if entries
-                .iter()
-                .any(|e| e["slug"] == *slug && text(&e["date"]) >= date.as_str())
+            if in_year {
+                added += 1;
+            }
+            if let Some(logs) = diary.get(slug.as_str())
+                && let Some(first) = logs.range(date.as_str()..).next()
+                && first.starts_with(year)
             {
                 watched.insert(slug);
             }
         }
     }
+    let coverage = dates.first().zip(dates.last()).map(|(first, last)| {
+        format!(
+            "Activity dates recorded · {}|{first} to {last}",
+            dates.len()
+        )
+    });
     let partial = |n: usize| {
-        if covered && n > 0 {
-            n.to_string()
-        } else {
+        if dates.is_empty() && n == 0 {
             "—".to_string()
+        } else {
+            n.to_string()
         }
     };
     let mut marks = vec![];
@@ -192,7 +205,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         [format!("{:.1}", minutes as f64 / 60.), "Hours"]
     ]);
     Ok(
-        json!({"totals":totals,"current":start.year()==Utc::now().year(),"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} Premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not Reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
+        json!({"coverage":coverage,"totals":totals,"current":start.year()==Utc::now().year(),"activity":[activity(start,end,&entries)?,activity(start,end,&lists)?],"marks":marks,"spread":bars(&spread),"added":partial(added),"watched":partial(watched.len()),"pies":[[format!("{year} Premieres"),"Older",premieres,n-premieres],["Watches","Re-watches",n-rewatches,rewatches],["Reviewed","Not Reviewed",reviews,n-reviews]],"grid":grid,"extremes":extremes,"review":extra["reviews"][year],"list":lists.iter().max_by_key(|v|v["likes"].as_u64()).filter(|v|v["likes"].as_u64().unwrap_or(0)>0)}),
     )
 }
 
@@ -218,7 +231,7 @@ fn partial_weeks_and_rewatches() {
             [1, "Review"],
             [1, "List"],
             ["3", "Likes"],
-            ["—", "Comments"],
+            ["0", "Comments"],
             ["2.5", "Hours"]
         ])
     );
@@ -231,4 +244,28 @@ fn partial_weeks_and_rewatches() {
     assert_eq!(s["marks"][0]["date"], "Jan 4");
     assert_eq!(s["watched"], "1");
     assert_eq!(s["pies"][1], json!(["Watches", "Re-watches", 1, 1]));
+}
+
+#[test]
+fn observed_zero_and_cross_year_watchlist() {
+    let m = json!({"diary":[
+    {"slug":"a","date":"2025-01-03"},
+    {"slug":"a","date":"2026-03-04"},
+    {"slug":"b","date":"2024-02-01"},
+    {"slug":"b","date":"2025-01-01"}],
+    "extras":{"events":{
+      "2024-12-30":{"added":{"a":true},"comments":0},
+      "2025-01-01":{"added":{"b":true},"comments":2}
+    }}});
+    let annual = |year| report(&m, year, &json!({}), &json!({}), 0).unwrap();
+    let first = annual("2024");
+    assert_eq!(first["watched"], "0");
+    assert_eq!(first["totals"][4][0], "0");
+    let second = annual("2025");
+    assert_eq!(second["watched"], "2");
+    assert_eq!(second["added"], "1");
+    assert_eq!(second["totals"][4][0], "2");
+    let last = annual("2026");
+    assert_eq!(last["watched"], "—");
+    assert_eq!(last["totals"][4][0], "—");
 }

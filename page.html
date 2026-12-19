@@ -22,7 +22,7 @@
 <div class="sharing"><button id="share">Share</button></div>
 {% include 'pattern.html' %}
 </div><div class="grid"></div>
-<div class="yir-member-stats">{% for value,label in s.totals %}<h4 class="yir-member-statistic statistic">{% set link=links[loop.index0] %}{% if link %}<a href="{{ base }}{{ link }}">{% endif %}<span class="value">{{ value }}</span><span class="definition">{{ label }}</span>{% if link %}</a>{% endif %}</h4>{% endfor %}</div>
+<div class="yir-member-stats">{% for value,label in s.totals %}<h4 class="yir-member-statistic statistic"{% if year and label in ["Comments","Likes"] and a.coverage %} data-tip="{{ a.coverage }}"{% if label=="Comments" %} tabindex="0"{% endif %}{% endif %}>{% set link=links[loop.index0] %}{% if link %}<a href="{{ base }}{{ link }}">{% endif %}<span class="value">{{ value }}</span><span class="definition">{{ label }}</span>{% if link %}</a>{% endif %}</h4>{% endfor %}</div>
 
 </header>
 {% macro heading(title,tabs=[]) %}
