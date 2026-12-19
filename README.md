@@ -1,10 +1,14 @@
 # Letterboxd Wrap
 
-[shadrunov](https://shadrunov.github.io/letterboxd-wrap/shadrunov/) · [cokewithglitter](https://shadrunov.github.io/letterboxd-wrap/cokewithglitter/)
+static page with detailed Letterboxd stats.
 
-Rust generates static all-time and calendar-year reports, with a matching JSON file for every page. The browser only switches tabs, shows tooltips and shares links.
+* live: [shadrunov](https://shadrunov.github.io/letterboxd-wrap/shadrunov/)
+* to include a top-of-the-year list to year's wrap, add a tag, e. g. `top2026`
 
-## Build and update
+<details>
+  <summary>for agents</summary>
+
+  ## Build and update
 
 - Run `cargo test --locked` and `cargo run --locked -- build` for an offline build from the saved data. Serve `_site` with any static HTTP server. Posters load from Letterboxd. Run `cargo run --locked -- bundle` to cache TMDB thumbnails locally and rebuild, as Pages does.
 - For a live refresh put [curl-impersonate v2.4.2](https://github.com/lexiforest/curl-impersonate/releases/tag/v2.4.2) on PATH or set CURL_IMPERSONATE to its curl_chrome154 wrapper. Run `cargo run --locked -- sync`. No cookies, API keys or login required.
@@ -62,3 +66,5 @@ Compared with [Scott’s 2024](https://letterboxd.com/scottinterrante/year/2024/
 Top Films uses public lists tagged topYYYY, for example [Scott’s Top 2025](https://letterboxd.com/scottinterrante/list/top-2025/). Without a matching tag the year opens directly with By Week. The four latest qualifying years appear on the all-time page. The featured review includes up to 280 characters of public text.
 
 The full sync runs the public list, review and recent activity import (`extras`) and refreshes the unseen film pool (`recommendations`). RSS-only updates retain these snapshots. Use `details` to backfill missing credit and filter links.
+
+</details>
