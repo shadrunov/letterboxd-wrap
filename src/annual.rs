@@ -85,7 +85,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         )
     });
     let partial = |n: usize| {
-        if dates.is_empty() && n == 0 {
+        if n == 0 {
             "—".to_string()
         } else {
             n.to_string()
@@ -231,7 +231,7 @@ fn partial_weeks_and_rewatches() {
             [1, "Review"],
             [1, "List"],
             ["3", "Likes"],
-            ["0", "Comments"],
+            ["—", "Comments"],
             ["2.5", "Hours"]
         ])
     );
@@ -247,7 +247,7 @@ fn partial_weeks_and_rewatches() {
 }
 
 #[test]
-fn observed_zero_and_cross_year_watchlist() {
+fn incomplete_activity_and_cross_year_watchlist() {
     let m = json!({"diary":[
     {"slug":"a","date":"2025-01-03"},
     {"slug":"a","date":"2026-03-04"},
@@ -259,8 +259,8 @@ fn observed_zero_and_cross_year_watchlist() {
     }}});
     let annual = |year| report(&m, year, &json!({}), &json!({}), 0).unwrap();
     let first = annual("2024");
-    assert_eq!(first["watched"], "0");
-    assert_eq!(first["totals"][4][0], "0");
+    assert_eq!(first["watched"], "—");
+    assert_eq!(first["totals"][4][0], "—");
     let second = annual("2025");
     assert_eq!(second["watched"], "2");
     assert_eq!(second["added"], "1");
