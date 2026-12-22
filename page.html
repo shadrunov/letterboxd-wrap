@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ name }}’s {{ year or "all-time" }} stats • Wrap</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css?v=annual-layout-3">
-<script defer src="../site.js"></script>
+<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css?v=annual-layout-6">
+<script defer src="../site.js?v=summary-period"></script>
 </head><body>
 <div class="mast"><nav><a class="brand" href="../">wrap.</a>
 <details class="accounts"><summary>Accounts</summary><div>{% for u in users %}<a href="../{{ u }}/{% if year in account_years[u] %}{{ year }}.html{% endif %}" {% if u==user %}aria-current="page"{% endif %}>{{ u }}</a>{% endfor %}</div></details>

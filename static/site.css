@@ -149,13 +149,19 @@ main{overflow:clip}
 .timeline .panel:nth-of-type(3) i{background:#00e054}
 .weekly>.bars{height:120px}
 .lists>.bars i{background:color-mix(in srgb,#ffb860,#ffe870 var(--i))}
-.weekly .axis{line-height:18px}
+.weekly>.axis{line-height:18px}
 .week-summary{display:grid;grid-template-columns:repeat(3,210px) 1fr;align-items:center;margin:45px 20px 0;text-align:center;min-height:129px}
 .week-summary>div{position:relative}
 .week-summary strong{font-weight:300;color:#fff;font-size:54px}
 .week-summary small,.milestones small{font-size:15px;color:#678}
 .week-summary>div:nth-child(-n+2):after{content:"";position:absolute;right:-10px;top:43%;width:32px;height:18px;background:#567;clip-path:polygon(0 45%,89% 45%,67% 5%,72% 0,100% 50%,72% 100%,67% 95%,89% 55%,0 55%)}
-.days{height:90px;width:231px;justify-self:end;margin:5px 0 0}
+.summary-chart{width:min(231px,100%);justify-self:end}
+.summary-chart nav{align-items:center;flex-wrap:nowrap;gap:12px;margin:0 0 10px;font-size:11px;white-space:nowrap}
+.summary-chart nav::before{content:"";flex:1;border-bottom:1px solid #303842}
+.summary-chart [data-summary-chart]{min-height:106px}
+.summary-chart .bars{height:90px;margin:0}
+.monthly .axis{margin:4px 0 0;color:#89a;font-size:9px;line-height:12px}
+.monthly .axis>span{flex:1;min-width:0;text-align:center}
 .days>div{position:relative}
 .days small{position:absolute;bottom:5px;color:#fff;font-size:12px;text-shadow:0 1px 2px #0005}
 .days i,.distribution .bars i{background:#456}
@@ -253,7 +259,7 @@ main{overflow:clip}
 .week-summary{grid-template-columns:repeat(3,1fr);margin:25px 0 0;gap:14px}
 .week-summary strong{font-size:30px}
 .week-summary>div:nth-child(-n+2):after{width:16px;height:10px;right:-14px;top:20px}
-.days{grid-column:1/-1;width:231px;margin:auto;justify-self:center}
+.summary-chart{grid-column:1/-1;justify-self:center}
 .week-summary small,.milestones small{font-size:12px}
 .themes,.crew{gap:26px 15px}
 .crew{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px}

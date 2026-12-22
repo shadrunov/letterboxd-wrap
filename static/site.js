@@ -5,6 +5,15 @@ for(const section of document.querySelectorAll('section')){
     section.querySelectorAll('.panel').forEach((panel,i)=>panel.hidden=i!==index);
   });
 }
+const summaryPeriods=document.querySelectorAll('[data-summary-period]');
+const summaryCharts=document.querySelectorAll('[data-summary-chart]');
+for(const button of summaryPeriods){
+  button.onclick=()=>{
+    const period=button.dataset.summaryPeriod;
+    for(const tab of summaryPeriods) tab.setAttribute('aria-pressed',String(tab.dataset.summaryPeriod===period));
+    for(const chart of summaryCharts) chart.hidden=chart.dataset.summaryChart!==period;
+  };
+}
 const share=document.querySelector('#share');
 share.onclick=async()=>{
   try{

@@ -1,12 +1,31 @@
 <section class="yir-block">
 {{ heading("By week",["Films","Lists"]) }}
+{% set months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] %}
 {% for series in a.activity %}{% set is_list=loop.index0 %}
 <div class="panel weekly {{ 'lists' if is_list }}" {% if is_list %}hidden{% endif %}>
 <div class="bars">{% for b in series.weeks %}<a href="{{ base }}{% if is_list %}lists/{% else %}diary/for/{{ year }}/week/{{ loop.index }}/{% endif %}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }};--i:{{ loop.index0 / series.weeks|length * 100 }}%" data-tip="{{ b.n or 'No' }} {{ 'list' if is_list else 'film' }}{{ 's' if b.n!=1 }}|Week {{ loop.index }}|{{ b.range }}" aria-label="Week {{ loop.index }} · {{ b.range }} · {{ b.n or 'No' }} {{ 'lists' if is_list else 'films' }}"><i></i></a>{% endfor %}</div>
 <div class="axis"><span>Jan</span><span>Dec</span></div>
 <div class="week-summary">
 {% for n,label in [[series.count,"Lists created" if is_list else "Films logged"],[series.month,"Average per month"],[series.week,"Average per week"]] %}<div><strong>{{ n }}</strong><small>{{ label }}</small></div>{% endfor %}
+<div class="summary-chart">
+<nav aria-label="Activity summary period">
+<button data-summary-period="day" aria-pressed="true">By weekday</button>
+<button data-summary-period="month" aria-pressed="false">By month</button>
+</nav>
+<div data-summary-chart="day">
 <div class="bars days">{% for b in series.days %}{% set day=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][loop.index0] %}<div tabindex="0" data-tip="{{ b.n or 'No' }} {{ 'list' if is_list else 'film' }}{{ 's' if b.n!=1 }}|{{ day }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }};--i:{{ loop.index0/6*100 }}%"><i></i><small>{{ day|first }}</small></div>{% endfor %}</div>
+</div>
+<div class="monthly" data-summary-chart="month" hidden>
+<div class="bars">
+{% for b in series.months %}
+{% set month=months[loop.index0] %}
+{% set count=(b.n or "No") ~ " " ~ ("list" if is_list else "film") ~ ("s" if b.n!=1 else "") %}
+<a href="{{ base }}{% if is_list %}lists/{% else %}diary/for/{{ year }}/{{ loop.index }}/{% endif %}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }};--i:{{ loop.index0 / 11 * 100 }}%" data-tip="{{ count }}|{{ month }}" aria-label="{{ month }} · {{ count }}"><i></i></a>
+{% endfor %}
+</div>
+<div class="axis">{% for month in months %}<span>{{ month }}</span>{% endfor %}</div>
+</div>
+</div>
 </div></div>{% endfor %}
 </section>
 <section class="yir-block">{{ heading("Milestones") }}

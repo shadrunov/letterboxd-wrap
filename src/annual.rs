@@ -11,10 +11,12 @@ fn bars(counts: &[usize]) -> Vec<V> {
 fn activity(start: NaiveDate, end: NaiveDate, items: &[&V]) -> Result<V> {
     let week = |d: NaiveDate| (d.ordinal0() + start.weekday().num_days_from_monday()) as usize / 7;
     let mut weeks = vec![0; week(end) + 1];
+    let mut months = [0; 12];
     let mut days = [0; 7];
     for item in items {
         let d = text(&item["date"]).parse::<NaiveDate>()?;
         weeks[week(d)] += 1;
+        months[d.month0() as usize] += 1;
         days[d.weekday().num_days_from_monday() as usize] += 1;
     }
     let mut columns = bars(&weeks);
@@ -36,7 +38,7 @@ fn activity(start: NaiveDate, end: NaiveDate, items: &[&V]) -> Result<V> {
     let n = items.len() as f64;
     let avg = |d: f64| format!("{:.1}", n / d).trim_end_matches(".0").to_owned();
     Ok(
-        json!({"weeks":columns,"days":bars(&days),"count":items.len(),"month":avg(today.month() as f64),"week":avg(if today==end{52.}else{(today.ordinal() as f64/7.).max(1.)})}),
+        json!({"weeks":columns,"months":bars(&months),"days":bars(&days),"count":items.len(),"month":avg(today.month() as f64),"week":avg(if today==end{52.}else{(today.ordinal() as f64/7.).max(1.)})}),
     )
 }
 pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> {
