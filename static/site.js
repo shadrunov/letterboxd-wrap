@@ -1,17 +1,17 @@
 for(const section of document.querySelectorAll('section')){
-  const buttons = [...section.querySelectorAll('header button')];
+  const buttons = [...section.querySelectorAll('header button:not([data-activity-period])')];
   buttons.forEach((button,index)=>button.onclick=()=>{
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     section.querySelectorAll('.panel').forEach((panel,i)=>panel.hidden=i!==index);
   });
 }
-const summaryPeriods=document.querySelectorAll('[data-summary-period]');
-const summaryCharts=document.querySelectorAll('[data-summary-chart]');
-for(const button of summaryPeriods){
+const activityPeriods=document.querySelectorAll('[data-activity-period]');
+const activityCharts=document.querySelectorAll('[data-activity-chart]');
+for(const button of activityPeriods){
   button.onclick=()=>{
-    const period=button.dataset.summaryPeriod;
-    for(const tab of summaryPeriods) tab.setAttribute('aria-pressed',String(tab.dataset.summaryPeriod===period));
-    for(const chart of summaryCharts) chart.hidden=chart.dataset.summaryChart!==period;
+    const period=button.dataset.activityPeriod;
+    for(const tab of activityPeriods) tab.setAttribute('aria-pressed',String(tab===button));
+    for(const chart of activityCharts) chart.hidden=chart.dataset.activityChart!==period;
   };
 }
 const share=document.querySelector('#share');
