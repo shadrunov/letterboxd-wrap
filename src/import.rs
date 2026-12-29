@@ -98,14 +98,8 @@ fn library(path: &str) -> Result<V> {
     Ok(data)
 }
 
-fn member(user: &str) -> Result<V> {
-    let mut data = match library(&format!("/{user}/films/")) {
-        Err(err) if !has_snapshot(user)? => {
-            eprintln!("{user}: {err}. Trying the alphabetical library.");
-            library(&format!("/{user}/films/by/name/"))?
-        }
-        result => result?,
-    };
+fn refresh_diary(user: &str, data: &mut V, require_library_match: bool) -> Result<()> {
+    let mut diary = Vec::new();
     let mut ids = BTreeSet::new();
     pages(
         &format!("/{user}/diary/films/"),
@@ -117,20 +111,56 @@ fn member(user: &str) -> Result<V> {
                 ids.insert(row.attr("data-viewing-id").context("id")?.to_owned()),
                 "duplicate viewing"
             );
-            ensure!(!data["films"][slug].is_null(), "missing film: {slug}");
+            let rating = rating(row);
+            if data["films"][slug].is_null() {
+                ensure!(!require_library_match, "missing film: {slug}");
+                let title = row
+                    .select(&sel(".col-production h2"))
+                    .next()
+                    .context("missing diary film title")?
+                    .text()
+                    .collect::<String>();
+                let year = row
+                    .select(&sel(".col-releaseyear"))
+                    .next()
+                    .and_then(|cell| cell.text().collect::<String>().trim().parse::<i64>().ok());
+                ensure!(!title.trim().is_empty(), "empty diary film title: {slug}");
+                data["films"][slug] = json!({"title":title.trim(),"year":year,"rating":rating,"liked":row.select(&sel(".col-like .icon-liked")).next().is_some()});
+            }
             let rewatch = !attr(row, "td.col-rewatch", "class")?.contains("icon-status-off");
-            data["diary"]
-                .as_array_mut()
-                .unwrap()
-                .push(json!({"slug":slug,"date":day,"rating":rating(row),"rewatch":rewatch,"review":row.select(&sel("td.col-review a")).next().is_some(),"url":attr(row,"[data-target-link]","data-target-link").ok()}));
+            diary.push(json!({"slug":slug,"date":day,"rating":rating,"rewatch":rewatch,"review":row.select(&sel("td.col-review a")).next().is_some(),"url":attr(row,"[data-target-link]","data-target-link").ok()}));
             Ok(())
         },
     )?;
+    if !require_library_match
+        && let Some(oldest) = array(&data["diary"])
+            .iter()
+            .map(|row| text(&row["date"]))
+            .min()
+    {
+        ensure!(
+            diary.iter().any(|row| text(&row["date"]) <= oldest),
+            "public diary does not reach the oldest saved viewing"
+        );
+    }
+    data["diary"] = json!(diary);
     println!(
         "{user}: {} films, {} entries",
         data["films"].as_object().unwrap().len(),
         ids.len()
     );
+    Ok(())
+}
+
+fn member(user: &str) -> Result<V> {
+    let mut data = match library(&format!("/{user}/films/")) {
+        Err(err) if !has_snapshot(user)? => {
+            eprintln!("{user}: {err}. Trying the alphabetical library.");
+            library(&format!("/{user}/films/by/name/"))?
+        }
+        result => result?,
+    };
+    refresh_diary(user, &mut data, true)?;
     data["updated"] = json!(chrono::Utc::now().to_rfc3339());
     Ok(data)
 }
@@ -251,8 +281,13 @@ pub fn sync(users: &[&str]) -> Result<()> {
                 eprintln!("Full library unavailable: {e}. Checking RSS.");
                 let mut m = read(user)?;
                 if let Err(e) = feed::refresh(user, &mut m) {
-                    eprintln!("::warning::{user}: keeping saved library: {e}");
-                } else if fill_catalogue(&m, &mut cat)? {
+                    eprintln!("{user}: {e}. Checking the public diary.");
+                    if let Err(e) = refresh_diary(user, &mut m, false) {
+                        eprintln!("::warning::{user}: keeping saved library: {e}");
+                        continue;
+                    }
+                }
+                if fill_catalogue(&m, &mut cat)? {
                     save(user, &m)?;
                 } else {
                     eprintln!(

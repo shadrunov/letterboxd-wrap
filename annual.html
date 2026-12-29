@@ -45,6 +45,7 @@
 {% for item in a.marks[2:] %}<div>{{ poster(item.slug,item.url) }}<b class="milestone-index">{{ item.label }}</b><small class="milestone-date">{{ item.date }}</small></div>{% endfor %}{% for i in range((cols-count%cols)%cols) %}<div class="blank"></div>{% endfor %}</div></div>{% endif %}
 {% set item=a.marks[1] %}<div><h4>Last Film</h4>{{ poster(item.slug,item.url) }}<small class="milestone-date">{{ item.date }}</small></div>
 </div>
+{% if s.posters[0] %}<h4>Most watched</h4><div class="eight">{% for slug in s.posters[0][:8] %}<div>{{ poster(slug) }}<small>{% if s.films[slug].views==2 %}Twice{% else %}{{ s.films[slug].views }} times{% endif %}</small></div>{% endfor %}</div>{% endif %}
 {% if a.double_feature or a.new_territory %}<div class="milestone-features">
 {% if a.double_feature %}{% set feature=a.double_feature %}
 <div class="double-feature">
@@ -58,5 +59,4 @@
 {% for item in a.new_territory %}<li>{{ poster(item.slug, '/film/' ~ item.slug ~ '/') }}<b class="milestone-index">{{ item.countries|join(", ") }}</b><small class="milestone-date"><a href="{{ base }}diary/for/{{ item.path }}">{{ item.date }}</a></small></li>{% endfor %}
 </ul></div>{% endif %}
 </div>{% endif %}
-{% if s.posters[0] %}<h4>Most watched</h4><div class="eight">{% for slug in s.posters[0][:8] %}<div>{{ poster(slug) }}<small>{% if s.films[slug].views==2 %}Twice{% else %}{{ s.films[slug].views }} times{% endif %}</small></div>{% endfor %}</div>{% endif %}
 </section>

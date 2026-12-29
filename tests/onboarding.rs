@@ -15,14 +15,18 @@ fn login_only_needs_an_accounts_entry() {
     fs::create_dir(dir.join("data")).unwrap();
     fs::create_dir(dir.join("static")).unwrap();
     let write = |path: &str, content: &str| fs::write(dir.join(path), content).unwrap();
-    write("accounts.txt", "pending\nexisting\nnewuser\n");
+    write("accounts.txt", "pending\nexisting\nstale\nnewuser\n");
     write(
         "data/existing.json",
         r#"{"name":"Existing","updated":"2025-01-03","films":{"film":{"year":2024}},"diary":[{"slug":"film","date":"2025-01-02"}]}"#,
     );
     write(
+        "data/stale.json",
+        r#"{"name":"Stale","updated":"2025-01-03","films":{"film":{"year":2024}},"diary":[{"slug":"film","date":"2025-01-02"}]}"#,
+    );
+    write(
         "data/catalogue.json",
-        r#"{"film":{"minutes":90,"Nanogenres":[]}}"#,
+        r#"{"film":{"minutes":90,"Nanogenres":[]},"new-film":{"minutes":100,"Nanogenres":[]}}"#,
     );
     write("data/portraits.json", "{}");
     write("data/lists.json", "{}");
@@ -34,6 +38,8 @@ fn login_only_needs_an_accounts_entry() {
 for url do :; done
 case "$url" in
   */existing/rss/) echo '<rss><item><link>/existing/film/film/</link><watchedDate>2025-01-02</watchedDate></item></rss>' ;;
+  */stale/rss/) echo '<rss><item><link>/stale/film/new-film/</link><watchedDate>2025-01-09</watchedDate></item></rss>' ;;
+  */stale/diary/films/) echo '<table><tr class="diary-entry-row" data-viewing-id="2"><td class="col-production"><h2>New Film</h2><i data-item-slug="new-film"></i></td><td class="col-releaseyear">2023</td><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/09/">9</a></td></tr><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/02/" data-item-slug="film">2</a></td></tr></table>' ;;
   */newuser/films/by/name/) echo '<span class="avatar"><img src="pic" alt="New user"></span><li class="griditem"><div data-item-slug="film" data-item-name="Film (2024)"><img alt="Film"></div></li>' ;;
   */newuser/diary/films/) echo '<table><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/newuser/diary/for/2025/03/04/" data-item-slug="film"></a></td></tr></table>' ;;
   */newuser/tags/films/) echo '<body class="tags" data-owner="newuser"><ul data-check-action="/ajax/tag/check/films/"><li><a href="/newuser/tag/matinée/films/">matinée</a></li><li><a href="/newuser/tag/matinée/films/">matinee</a></li></ul></body>' ;;
@@ -63,6 +69,10 @@ esac
         assert!(annual.contains("Most used tags"));
         assert!(annual.contains("matinée</span><span class=\"tag-count\">1</span>"));
         assert!(annual.contains("matin%C3%A9e&#x2f;diary&#x2f;for&#x2f;2025"));
+        let recovered = fs::read_to_string(dir.join("data/stale.json")).unwrap();
+        assert!(recovered.contains("2025-01-09"));
+        assert!(recovered.contains("2025-01-02"));
+        assert!(recovered.contains("New Film"));
         assert!(
             fs::read_to_string(dir.join("data/existing.json"))
                 .unwrap()
