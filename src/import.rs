@@ -1,4 +1,5 @@
 pub mod features;
+pub mod tags;
 pub mod watchlist;
 use super::*;
 use scraper::{ElementRef, Html, Selector};
@@ -67,6 +68,16 @@ fn rating(row: ElementRef) -> Option<f64> {
         .classes()
         .find_map(|s| Some(s.strip_prefix("rated-")?.parse::<f64>().ok()? / 2.))
 }
+fn diary_date(row: ElementRef) -> Result<String> {
+    let date = attr(row, ".daydate", "href")?
+        .split("/for/")
+        .nth(1)
+        .context("date")?
+        .trim_end_matches('/')
+        .replace('/', "-");
+    date.parse::<chrono::NaiveDate>()?;
+    Ok(date)
+}
 fn library(path: &str) -> Result<V> {
     let mut data = json!({"films":{},"diary":[]});
     pages(path, "li.griditem", |root, row| {
@@ -101,13 +112,7 @@ fn member(user: &str) -> Result<V> {
         "tr.diary-entry-row",
         |_, row| {
             let slug = attr(row, "[data-item-slug]", "data-item-slug")?;
-            let day = attr(row, ".daydate", "href")?
-                .split("/for/")
-                .nth(1)
-                .context("date")?
-                .trim_end_matches('/')
-                .replace('/', "-");
-            day.parse::<chrono::NaiveDate>()?;
+            let day = diary_date(row)?;
             ensure!(
                 ids.insert(row.attr("data-viewing-id").context("id")?.to_owned()),
                 "duplicate viewing"
@@ -263,6 +268,7 @@ pub fn sync(users: &[&str]) -> Result<()> {
         return Ok(());
     }
     extras(&full)?;
+    tags::refresh(&full)?;
     for user in full {
         if let Err(e) = features::showcase(&[user]) {
             eprintln!("{user}: keeping previous featured films: {e}");

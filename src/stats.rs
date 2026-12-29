@@ -127,13 +127,21 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
     let mut views = BTreeMap::new();
     let mut urls = BTreeMap::new();
     let mut latest = BTreeMap::new();
+    let mut watched_before = BTreeSet::new();
+    let mut first_watches = BTreeSet::new();
     for row in array(&member["diary"]) {
         let date = text(&row["date"]);
+        let slug = text(&row["slug"]);
         if !date.starts_with(year) {
+            if date < year {
+                watched_before.insert(slug);
+            }
             continue;
         }
         let day = date.parse::<NaiveDate>()?;
-        let slug = text(&row["slug"]);
+        if !year.is_empty() && row["rewatch"] != true {
+            first_watches.insert(slug);
+        }
         *days.entry(day).or_insert(0) += 1;
         *views.entry(slug).or_insert(0usize) += 1;
         urls.entry(slug).or_insert(&row["url"]);
@@ -256,8 +264,22 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
         if all.is_empty() {
             continue;
         }
-        let count = all.iter().filter(|s| films.get(text(s)).is_some()).count();
-        progress.push(json!({"name":title,"url":url,"seen":count,"total":all.len(),"percent":count*100/all.len()}));
+        let seen = all
+            .iter()
+            .map(text)
+            .filter(|slug| library.contains_key(*slug));
+        let count = seen.clone().count();
+        let watched: Vec<_> = seen
+            .filter(|slug| first_watches.contains(slug) && !watched_before.contains(slug))
+            .collect();
+        let total = all.len();
+        let percent = if year.is_empty() {
+            count * 100 / total
+        } else {
+            (count * 100 + total / 2) / total
+        };
+        let gain = (watched.len() * 100 + total / 2) / total;
+        progress.push(json!({"name":title,"url":url,"seen":count,"total":total,"percent":percent,"watched":watched,"gain":gain}));
     }
     let mut collections = vec![];
     for (key, set) in sets {
@@ -277,7 +299,9 @@ fn calculate(member: &V, cat: &V, year: &str, lists: &V) -> Result<V> {
     let annual = if year.is_empty() {
         V::Null
     } else {
-        annual::report(member, year, &films, cat, minutes)?
+        let mut report = annual::report(member, year, &films, cat, minutes)?;
+        report["calendar"] = annual::calendar(year, &days)?;
+        report
     };
     let country_paths: BTreeMap<_, _> = groups["Countries"]
         .iter()
@@ -342,6 +366,7 @@ pub fn build(users: &[&str]) -> Result<()> {
     for user in users {
         let features = read(&format!("{user}-features")).unwrap_or(json!({}));
         let friends = read(&format!("{user}-friends")).unwrap_or(json!({}));
+        let tags = read(&format!("{user}-tags")).unwrap_or_default();
         let mut m = read(user)?;
         m["extras"] = read(&format!("{user}-extras")).unwrap_or(V::Null);
         let years: Vec<_> = account_years[user]
@@ -353,6 +378,7 @@ pub fn build(users: &[&str]) -> Result<()> {
         for year in std::iter::once("").chain(years.iter().copied()) {
             let mut stats = calculate(&m, &cat, year, &lists)?;
             if !year.is_empty() {
+                stats["annual"]["tags"] = tags[year].clone();
                 let unseen = array(&pool[year]["order"])
                     .iter()
                     .map(text)
@@ -464,6 +490,36 @@ fn documentaries_excluded_only_from_cast() {
 }
 
 #[test]
+fn annual_list_progress_counts_first_watches() {
+    let url = "/dave/list/imdb-top-250/";
+    let lists = json!({ (url): ["a", "b", "c", "d", "e", "f"] });
+    let member = json!({
+        "films": {"a": {}, "b": {}, "c": {}, "d": {}, "e": {}},
+        "diary": [
+            {"slug": "d", "date": "2025-01-01"},
+            {"slug": "c", "date": "2024-12-31", "rewatch": true},
+            {"slug": "a", "date": "2024-06-02", "rewatch": true},
+            {"slug": "b", "date": "2024-05-01"},
+            {"slug": "a", "date": "2024-01-01"},
+            {"slug": "b", "date": "2023-12-31"}
+        ]
+    });
+    let progress =
+        |year| calculate(&member, &json!({}), year, &lists).unwrap()["progress"][0].clone();
+    let annual = progress("2024");
+    assert_eq!(annual["url"], url);
+    assert_eq!(annual["seen"], 5);
+    assert_eq!(annual["total"], 6);
+    assert_eq!(annual["percent"], 83);
+    assert_eq!(annual["watched"], json!(["a"]));
+    assert_eq!(annual["gain"], 17);
+
+    let all_time = progress("");
+    assert_eq!(all_time["seen"], 5);
+    assert_eq!(all_time["percent"], 83);
+}
+
+#[test]
 fn report_links_and_sections() {
     use scraper::{Html, Selector};
     let mut env = Environment::new();
@@ -499,6 +555,7 @@ fn report_links_and_sections() {
             assert_eq!(links, ["films/", "diary/for/2024/6/"]);
             assert!(html.contains("By year"));
             assert!(!html.contains("By week"));
+            assert!(!html.contains(">Calendar</h3>"));
         } else {
             assert_eq!(links, ["diary/for/2024/", "reviews/for/2024/"]);
             assert!(!html.contains("watchlist/"));
@@ -509,6 +566,32 @@ fn report_links_and_sections() {
             assert!(html.contains("No films|Week 1|"));
             assert!(!html.contains("By year"));
             assert!(html.contains("year in film"));
+            let calendar = doc
+                .select(&Selector::parse(".viewing-calendar").unwrap())
+                .next()
+                .unwrap();
+            assert_eq!(
+                calendar
+                    .select(&Selector::parse(".calendar-month").unwrap())
+                    .count(),
+                12
+            );
+            assert_eq!(
+                calendar
+                    .select(&Selector::parse("[data-calendar-day]").unwrap())
+                    .count(),
+                366
+            );
+            let day = calendar
+                .select(&Selector::parse("a[data-calendar-day]").unwrap())
+                .next()
+                .unwrap();
+            assert_eq!(
+                day.attr("href"),
+                Some("https://letterboxd.com/member/diary/for/2024/6/2/")
+            );
+            assert_eq!(day.attr("data-tip"), Some("1 film|Sunday, June 2"));
+            assert_eq!(day.text().collect::<String>(), "2");
         }
     }
 }

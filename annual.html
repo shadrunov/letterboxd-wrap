@@ -18,6 +18,7 @@
 <div class="axis"><span>Jan</span><span>Dec</span></div>
 </div>
 <div class="monthly" data-activity-chart="month" hidden>
+<div class="monthly-chart">
 <div class="bars">
 {% for b in series.months %}
 {% set month=months[loop.index0] %}
@@ -27,17 +28,35 @@
 </div>
 <div class="axis">{% for month in months %}<span>{{ month }}</span>{% endfor %}</div>
 </div>
+{% if a.tags %}<div class="annual-tags">
+<ul>{% for tag in a.tags %}<li><a href="https://letterboxd.com{{ tag.url }}"><span class="tag-label">{{ tag.name }}</span><span class="tag-count">{{ tag.count }}</span></a></li>{% endfor %}</ul>
+<h4>Most used tags</h4>
+</div>{% endif %}
+</div>
 <div class="week-summary">
 {% for n,label in [[series.count,"Lists created" if is_list else "Films logged"],[series.month,"Average per month"],[series.week,"Average per week"]] %}<div><strong>{{ n }}</strong><small>{{ label }}</small></div>{% endfor %}
 <div class="bars days">{% for b in series.days %}{% set day=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][loop.index0] %}<div tabindex="0" data-tip="{{ b.n or 'No' }} {{ 'list' if is_list else 'film' }}{{ 's' if b.n!=1 }}|{{ day }}" {% if not b.height %}class="empty"{% endif %} style="--h:{{ (b.height ~ "%") if b.height else "2px" }};--i:{{ loop.index0/6*100 }}%"><i></i><small>{{ day|first }}</small></div>{% endfor %}</div>
 </div></div>{% endfor %}
 </section>
-<section class="yir-block">{{ heading("Milestones") }}
+<section class="yir-block milestone-section">{{ heading("Milestones") }}
 {% set count=a.marks|length-2 %}{% set cols=5 if count>8 else 4 %}<div class="milestones" style="--cols:{{ cols }}">
-{% set item=a.marks[0] %}<div>First Film{{ poster(item.slug,item.url) }}<small>{{ item.date }}</small></div>
-{% if a.marks|length>2 %}<div class="middle">Diary Milestones<div class="milestone-grid">
-{% for item in a.marks[2:] %}<div>{{ poster(item.slug,item.url) }}<b>{{ item.label }}</b><small>{{ item.date }}</small></div>{% endfor %}{% for i in range((cols-count%cols)%cols) %}<div class="blank"></div>{% endfor %}</div></div>{% endif %}
-{% set item=a.marks[1] %}<div>Last Film{{ poster(item.slug,item.url) }}<small>{{ item.date }}</small></div>
+{% set item=a.marks[0] %}<div><h4>First Film</h4>{{ poster(item.slug,item.url) }}<small class="milestone-date">{{ item.date }}</small></div>
+{% if a.marks|length>2 %}<div class="middle"><h4>Diary Milestones</h4><div class="milestone-grid">
+{% for item in a.marks[2:] %}<div>{{ poster(item.slug,item.url) }}<b class="milestone-index">{{ item.label }}</b><small class="milestone-date">{{ item.date }}</small></div>{% endfor %}{% for i in range((cols-count%cols)%cols) %}<div class="blank"></div>{% endfor %}</div></div>{% endif %}
+{% set item=a.marks[1] %}<div><h4>Last Film</h4>{{ poster(item.slug,item.url) }}<small class="milestone-date">{{ item.date }}</small></div>
 </div>
+{% if a.double_feature or a.new_territory %}<div class="milestone-features">
+{% if a.double_feature %}{% set feature=a.double_feature %}
+<div class="double-feature">
+<h4>Unexpected double feature</h4>
+<div class="double-feature-films">{% for slug in feature.films %}<div>{{ poster(slug, '/film/' ~ slug ~ '/') }}<b class="milestone-index">{{ s.films[slug].year }}</b></div>{% endfor %}</div>
+<small class="milestone-date"><a href="{{ base }}diary/for/{{ feature.path }}">{{ feature.date }}</a> · {{ feature.gap }} {{ 'year' if feature.gap==1 else 'years' }} apart</small>
+</div>
+{% endif %}
+{% if a.new_territory %}<div><h4>New territory</h4>
+<ul class="new-territory">
+{% for item in a.new_territory %}<li>{{ poster(item.slug, '/film/' ~ item.slug ~ '/') }}<b class="milestone-index">{{ item.countries|join(", ") }}</b><small class="milestone-date"><a href="{{ base }}diary/for/{{ item.path }}">{{ item.date }}</a></small></li>{% endfor %}
+</ul></div>{% endif %}
+</div>{% endif %}
 {% if s.posters[0] %}<h4>Most watched</h4><div class="eight">{% for slug in s.posters[0][:8] %}<div>{{ poster(slug) }}<small>{% if s.films[slug].views==2 %}Twice{% else %}{{ s.films[slug].views }} times{% endif %}</small></div>{% endfor %}</div>{% endif %}
 </section>

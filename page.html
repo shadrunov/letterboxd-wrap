@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ name }}’s {{ year or "all-time" }} stats • Wrap</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css?v=activity-period">
+<link rel="stylesheet" href="../stats.css"><link rel="stylesheet" href="../site.css?v=milestone-type">
 <script defer src="../site.js?v=activity-period"></script>
 </head><body>
 <div class="mast"><nav><a class="brand" href="../">wrap.</a>
@@ -53,12 +53,43 @@
 {% for row in s.ranked[field][mode] %}<a {% if row.path %}href="{{ scope }}{% if style=='crew' %}with/{% endif %}{{ row.path }}{% if year and style!='crew' %}by/{{ 'rating' if mode else 'date' }}/{% endif %}"{% endif %} class="rank" style="--w:{{ row.width }}%" data-tip="{{ row.name }} · {{ row.value }} {{ '★' if mode else 'films' }}"><span>{{ row.name }}</span><b style="--w:{{ row.width }}%;--n:{{ loop.index0 }}">{{ row.value }}{% if style=="themes" %} {{ "★" if mode else ("film" if row.count==1 else "films") }}{% endif %}</b></a>{% else %}<small>No qualifying films</small>{% endfor %}
 </div>{% endfor %}</div>{% endfor %}</section>
 {% endmacro %}
+{% if year %}<section class="yir-block viewing-calendar">{{ heading("Calendar") }}
+<div class="calendar-months">
+{% for month in a.calendar %}<div class="calendar-month"><h4>{{ month.name }}</h4><div class="calendar-days">
+{% for weekday in ["M","T","W","T","F","S","S"] %}<span class="calendar-weekday" aria-hidden="true">{{ weekday }}</span>{% endfor %}
+{% for i in range(month.offset) %}<span aria-hidden="true"></span>{% endfor %}
+{% for day in month.days %}{% set count=day.n ~ (" film" if day.n==1 else " films") %}
+{% if day.n %}<a class="calendar-cell level-{{ day.level }}" data-calendar-day href="{{ base }}diary/for/{{ day.path }}" data-tip="{{ count }}|{{ day.label }}" aria-label="{{ day.label }} · {{ count }}">{{ day.number }}</a>
+{% elif day.future %}<span class="calendar-cell future" data-calendar-day>{{ day.number }}</span>
+{% else %}<span class="calendar-cell level-0" data-calendar-day>{{ day.number }}</span>{% endif %}
+{% endfor %}
+</div></div>{% endfor %}
+</div>
+<div class="calendar-legend">Films per day {% for label in ["0","1","2","3","4+"] %}<span><i class="calendar-cell level-{{ loop.index0 }}" aria-hidden="true"></i>{{ label }}</span>{% endfor %}</div>
+</section>{% endif %}
 {{ breakdown("Genres, countries & languages",["Genres","Countries","Languages"],"genres") }}
 {{ breakdown("Themes & Nanogenres®",["Themes","Nanogenres"],"themes") }}
-{% if year %}{% include "breakdown.html" %}{% else %}
-<section class="yir-block">{{ heading("List progress") }}<div class="rings">
-{% for l in s.progress %}<a href="https://letterboxd.com{{ l.url }}" style="--p:{{ l.percent }}%"><div><span>{{ l.name }}</span><strong>{{ l.percent }}%</strong><small>{{ l.seen }} of {{ l.total }}</small></div></a>{% endfor %}
-</div></section>
+{% if year %}{% include "breakdown.html" %}{% endif %}
+{% if s.progress %}<section class="yir-block">{{ heading("List progress") }}
+<div class="rings">
+{% for l in s.progress %}
+{% if year %}
+<details>
+<summary style="--p:{{ 100 * l.seen / l.total }}%;--before:{{ 100 * (l.seen - l.watched|length) / l.total }}%">
+<span class="ring-label"><span class="ring-title">{{ l.name }}</span><strong class="ring-gain"><span class="ring-up-arrow" aria-hidden="true"></span><span>{{ l.gain }}%</span></strong><small>{{ l.seen }} of {{ l.total }} overall</small><small class="ring-year-count">+{{ l.watched|length }} this year <span class="ring-disclosure" aria-hidden="true"></span></small></span>
+</summary>
+<div class="ring-details">
+{% if l.watched %}<ul>{% for slug in l.watched %}<li><a href="https://letterboxd.com/film/{{ slug }}/">{{ s.films[slug].title or slug }}</a></li>{% endfor %}</ul>
+{% else %}<p>No first watches logged in {{ year }}.</p>{% endif %}
+<a href="https://letterboxd.com{{ l.url }}">View full list</a>
+</div>
+</details>
+{% else %}
+<a href="https://letterboxd.com{{ l.url }}" style="--p:{{ l.percent }}%"><div><span>{{ l.name }}</span><strong>{{ l.percent }}%</strong><small>{{ l.seen }} of {{ l.total }}</small></div></a>
+{% endif %}
+{% endfor %}
+</div></section>{% endif %}
+{% if not year %}
 {% if s.collections %}<section class="yir-block">{{ heading("Collections",["Complete","Almost complete"]) }}
 {% for mode in [1,2] %}<div class="panel collections" {% if not loop.first %}hidden{% endif %}>
 {% for c in s.collections if (mode==1 and c.seen==c.total) or (mode==2 and c.seen<c.total) %}

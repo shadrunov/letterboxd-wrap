@@ -67,6 +67,7 @@ fn main() -> Result<()> {
         "details" => return enrich::backfill(),
         "missing" => return import::missing(&users),
         "extras" => return import::extras(&users),
+        "tags" => return import::tags::refresh(&users),
         "archive" => return import::watchlist::archive(&users),
         "events" => return import::events(&users),
         "friends" => return import::features::friends(&users),
