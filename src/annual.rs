@@ -274,12 +274,14 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
         }
     }
     let n = entries.len();
+    let film_count = grid.len();
     let list_count = if extra["lists"].is_array() {
         json!(lists.len())
     } else {
         json!("—")
     };
     let totals = json!([
+        [film_count, if film_count == 1 { "Film" } else { "Films" }],
         [
             n,
             if n == 1 {
@@ -302,7 +304,7 @@ pub fn report(m: &V, year: &str, films: &V, cat: &V, minutes: u64) -> Result<V> 
 fn partial_weeks_and_rewatches() {
     let m = json!({"diary":[
  {"slug":"a","date":"2026-01-05","rating":4.5,"review":true,"rewatch":true},
- {"slug":"a","date":"2026-01-04","rating":3.0},
+ {"slug":"a","date":"2026-01-04","rating":3.0,"rewatch":true},
  {"slug":"b","date":"2025-12-31","review":true}],
  "extras":{"lists":[{"date":"2026-01-02"},{"date":"2025-09-11"}],"events":{"2026-01-01":{"likes":3,"added":{"a":true}}}}});
     let s = report(
@@ -316,6 +318,7 @@ fn partial_weeks_and_rewatches() {
     assert_eq!(
         s["totals"],
         json!([
+            [1, "Film"],
             [2, "Diary Entries"],
             [1, "Review"],
             [1, "List"],
@@ -331,7 +334,7 @@ fn partial_weeks_and_rewatches() {
     assert_eq!(s["grid"], json!(["a"]));
     assert_eq!(s["marks"][0]["date"], "Jan 4");
     assert_eq!(s["watched"], "1");
-    assert_eq!(s["pies"][1], json!(["Watches", "Re-watches", 1, 1]));
+    assert_eq!(s["pies"][1], json!(["Watches", "Re-watches", 0, 2]));
     assert!(s["double_feature"].is_null());
 }
 

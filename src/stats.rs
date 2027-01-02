@@ -456,7 +456,8 @@ mod tests {
         assert_eq!(s["charts"][1][0]["label"], "4.00 ★");
         assert_eq!(s["posters"][0], json!(["a"]));
         let y = calculate(&m, &cat, "2024", &json!({})).unwrap();
-        assert_eq!(y["totals"][0][0], 2);
+        assert_eq!(y["totals"][0], json!([1, "Film"]));
+        assert_eq!(y["totals"][1], json!([2, "Diary Entries"]));
         assert_eq!(y["films"]["a"]["rating"], 3.0);
     }
 }
@@ -557,7 +558,14 @@ fn report_links_and_sections() {
             assert!(!html.contains("By week"));
             assert!(!html.contains(">Calendar</h3>"));
         } else {
-            assert_eq!(links, ["diary/for/2024/", "reviews/for/2024/"]);
+            assert_eq!(
+                links,
+                [
+                    "films/diary/for/2024/",
+                    "diary/for/2024/",
+                    "reviews/for/2024/"
+                ]
+            );
             assert!(!html.contains("watchlist/"));
             assert!(!html.contains(">Comments</span>"));
             assert!(!html.contains(">Likes</span>"));

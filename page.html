@@ -13,7 +13,7 @@
 {% set a=s.annual %}
 {% set base="https://letterboxd.com/"~user~"/" %}
 {% set scope=base~("diary/for/"~year~"/" if year else "films/") %}
-{% set links=["diary/for/"~year~"/","reviews/for/"~year~"/","lists/","",""] if year else ["films/","","","","diary/for/"~s.month~"/" if s.month else "",""] %}
+{% set links=["films/diary/for/"~year~"/","diary/for/"~year~"/","reviews/for/"~year~"/","lists/","",""] if year else ["films/","","","","diary/for/"~s.month~"/" if s.month else "",""] %}
 <header class="yir-member-header {{ '-period' if year else '-all-time' }}">
 <div class="constraint">
 <h1 class="yir-member-title">{{ year or "A Life in Film" }}<button class="popmenu-link" popovertarget="years" aria-label="Select year"></button></h1>
