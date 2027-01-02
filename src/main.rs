@@ -60,9 +60,18 @@ fn main() -> Result<()> {
                     && !["lists", "catalogue", "portraits", "recommendations"].contains(u)
             )
     );
-    let cmd = std::env::args().nth(1).unwrap_or("build".into());
+    let mut args = std::env::args().skip(1);
+    let cmd = args.next().unwrap_or("build".into());
     match cmd.as_str() {
-        "sync" => import::sync(&users)?,
+        "sync" => {
+            let require_refresh = match args.next().as_deref() {
+                None => false,
+                Some("--require-refresh") => true,
+                Some(arg) => anyhow::bail!("unknown sync option {arg}"),
+            };
+            ensure!(args.next().is_none(), "unexpected sync arguments");
+            import::sync(&users, require_refresh)?;
+        }
         "members" => return import::members(&users),
         "details" => return enrich::backfill(),
         "missing" => return import::missing(&users),

@@ -13,6 +13,17 @@ fn attr<'a>(row: ElementRef<'a>, q: &str, key: &str) -> Result<&'a str> {
         .and_then(|e| e.attr(key))
         .with_context(|| format!("missing {q} {key}"))
 }
+#[derive(Debug)]
+struct CloudflareChallenge(String, String);
+
+impl std::fmt::Display for CloudflareChallenge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: Cloudflare challenge (HTTP {})", self.0, self.1)
+    }
+}
+
+impl std::error::Error for CloudflareChallenge {}
+
 pub fn get(path: &str) -> Result<Html> {
     ensure!(path.starts_with('/'));
     sleep(Duration::from_millis(800));
@@ -24,15 +35,24 @@ pub fn get(path: &str) -> Result<Html> {
             "40",
             "--retry",
             "2",
+            "--write-out",
+            "%{stderr}\ncloudflare: %header{cf-mitigated} %{http_code}\n",
             &format!("https://letterboxd.com{path}"),
         ])
         .output()?;
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let (diagnostic, response) = stderr
+        .rsplit_once("\ncloudflare: ")
+        .unwrap_or((&stderr, ""));
+    if let Some(status) = response.trim_end().strip_prefix("challenge ") {
+        return Err(CloudflareChallenge(path.to_owned(), status.to_owned()).into());
+    }
     ensure!(
         out.status.success(),
         "{path}: {} {} bytes {}",
         out.status,
         out.stdout.len(),
-        String::from_utf8_lossy(&out.stderr)
+        diagnostic.trim_end()
     );
     Ok(Html::parse_document(&String::from_utf8(out.stdout)?))
 }
@@ -43,7 +63,14 @@ fn pages(
 ) -> Result<()> {
     let mut url = base.to_string();
     for n in 2.. {
-        let doc = get(&url)?;
+        let doc = match get(&url) {
+            Err(error) if error.is::<CloudflareChallenge>() => {
+                eprintln!("{error}. Retrying once after a pause.");
+                sleep(Duration::from_secs(3));
+                get(&url)?
+            }
+            result => result?,
+        };
         let selector = sel(query);
         let mut rows = doc.select(&selector).peekable();
         ensure!(rows.peek().is_some(), "no rows on {url}");
@@ -258,7 +285,7 @@ fn list(url: &str) -> Result<V> {
     )?;
     Ok(json!(items))
 }
-pub fn sync(users: &[&str]) -> Result<()> {
+pub fn sync(users: &[&str], require_refresh: bool) -> Result<()> {
     let mut full = Vec::new();
     let mut cat = read("catalogue")?;
     for &user in users {
@@ -266,6 +293,7 @@ pub fn sync(users: &[&str]) -> Result<()> {
         match member(user) {
             Ok(m) => {
                 if !fill_catalogue(&m, &mut cat)? {
+                    ensure!(!require_refresh, "{user}: incomplete film metadata");
                     eprintln!(
                         "::warning::{user}: incomplete film metadata, deferring update until next sync"
                     );
@@ -275,6 +303,9 @@ pub fn sync(users: &[&str]) -> Result<()> {
                 full.push(user);
             }
             Err(e) if !saved => {
+                if require_refresh {
+                    return Err(e).with_context(|| format!("{user}: first full import failed"));
+                }
                 eprintln!("::warning::{user}: first import deferred until next sync: {e}");
             }
             Err(e) => {
@@ -283,6 +314,10 @@ pub fn sync(users: &[&str]) -> Result<()> {
                 if let Err(e) = feed::refresh(user, &mut m) {
                     eprintln!("{user}: {e}. Checking the public diary.");
                     if let Err(e) = refresh_diary(user, &mut m, false) {
+                        if require_refresh {
+                            return Err(e)
+                                .with_context(|| format!("{user}: no usable refresh source"));
+                        }
                         eprintln!("::warning::{user}: keeping saved library: {e}");
                         continue;
                     }
@@ -290,6 +325,10 @@ pub fn sync(users: &[&str]) -> Result<()> {
                 if fill_catalogue(&m, &mut cat)? {
                     save(user, &m)?;
                 } else {
+                    ensure!(
+                        !require_refresh,
+                        "{user}: incomplete film metadata after diary refresh"
+                    );
                     eprintln!(
                         "::warning::{user}: keeping saved library until film metadata is available"
                     );

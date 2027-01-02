@@ -37,11 +37,20 @@ fn login_only_needs_an_accounts_entry() {
         r#"#!/bin/sh
 for url do :; done
 case "$url" in
+  */pending/films/by/name/) printf '%s\n' "$url" >> challenged
+    printf '\ncloudflare: challenge 403\n' >&2
+    exit 22 ;;
   */existing/rss/) echo '<rss><item><link>/existing/film/film/</link><watchedDate>2025-01-02</watchedDate></item></rss>' ;;
   */stale/rss/) echo '<rss><item><link>/stale/film/new-film/</link><watchedDate>2025-01-09</watchedDate></item></rss>' ;;
   */stale/diary/films/) echo '<table><tr class="diary-entry-row" data-viewing-id="2"><td class="col-production"><h2>New Film</h2><i data-item-slug="new-film"></i></td><td class="col-releaseyear">2023</td><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/09/">9</a></td></tr><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/02/" data-item-slug="film">2</a></td></tr></table>' ;;
   */newuser/films/by/name/) echo '<span class="avatar"><img src="pic" alt="New user"></span><li class="griditem"><div data-item-slug="film" data-item-name="Film (2024)"><img alt="Film"></div></li>' ;;
-  */newuser/diary/films/) echo '<table><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/newuser/diary/for/2025/03/04/" data-item-slug="film"></a></td></tr></table>' ;;
+  */newuser/diary/films/) if [ ! -f retried-diary ]; then
+    : > retried-diary
+    printf '\ncloudflare: challenge 200\n' >&2
+    echo '<title>Just a moment...</title>'
+  else
+    echo '<table><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/newuser/diary/for/2025/03/04/" data-item-slug="film"></a></td></tr></table>'
+  fi ;;
   */newuser/tags/films/) echo '<body class="tags" data-owner="newuser"><ul data-check-action="/ajax/tag/check/films/"><li><a href="/newuser/tag/matinée/films/">matinée</a></li><li><a href="/newuser/tag/matinée/films/">matinee</a></li></ul></body>' ;;
   */newuser/tag/matin%C3%A9e/diary/) echo '<body class="person-tagged diary" data-owner="newuser"><table><tr class="diary-entry-row" data-viewing-id="1"><td><a class="daydate" href="/newuser/tag/matinée/diary/for/2025/03/04/">4</a></td></tr><tr class="diary-entry-row" data-viewing-id="2"><td><a class="daydate" href="/newuser/tag/matinée/diary/for/2024/03/04/">4</a></td></tr></table></body>' ;;
   *) exit 22 ;;
@@ -49,14 +58,39 @@ esac
 "#,
     );
     fs::set_permissions(dir.join("curl"), fs::Permissions::from_mode(0o700)).unwrap();
-    for cmd in ["sync", "build", "bundle"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_letterboxd-wrap"))
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_letterboxd-wrap"))
             .current_dir(&dir)
             .env("CURL_IMPERSONATE", dir.join("curl"))
             .env("PATH", &dir)
-            .arg(cmd)
+            .args(args)
             .output()
-            .unwrap();
+            .unwrap()
+    };
+    let out = run(&["sync", "--require-refresh"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success());
+    assert!(
+        stderr.contains("pending: first full import failed"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("Cloudflare challenge (HTTP 403)"),
+        "{stderr}"
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("challenged"))
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+    assert!(!dir.join("_site").exists());
+
+    write("accounts.txt", "existing\nstale\nnewuser\n");
+    let sync = &["sync", "--require-refresh"][..];
+    for args in [sync, &["build"], &["bundle"]] {
+        let out = run(args);
         assert!(
             out.status.success(),
             "{}",
@@ -80,5 +114,9 @@ esac
         );
         assert!(!dir.join("data/pending.json").exists());
     }
+    write("accounts.txt", "pending\nexisting\nstale\nnewuser\n");
+    assert!(run(&["build"]).status.success());
+    let html = fs::read_to_string(dir.join("_site/existing/index.html")).unwrap();
+    assert!(!html.contains(">pending</a>"));
     fs::remove_dir_all(dir).unwrap();
 }
