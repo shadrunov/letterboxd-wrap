@@ -65,6 +65,6 @@ Compared with [Scott’s 2024](https://letterboxd.com/scottinterrante/year/2024/
 
 Top Films uses public lists tagged topYYYY, for example [Scott’s Top 2025](https://letterboxd.com/scottinterrante/list/top-2025/). Without a matching tag the year opens directly with By Week. The four latest qualifying years appear on the all-time page. The featured review includes up to 280 characters of public text.
 
-The full sync runs the public list, review and recent activity import (`extras`) and refreshes the unseen film pool (`recommendations`). RSS-only updates retain these snapshots. Use `details` to backfill missing credit and filter links.
+The full sync runs the public list, review and recent activity import (`extras`) and refreshes the unseen film pool (`recommendations`). When full import fails, the workflow still polls public lists and keeps the previous list snapshot if that request fails. Use `details` to backfill missing credit and filter links.
 
 </details>

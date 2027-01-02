@@ -41,6 +41,8 @@ case "$url" in
     printf '\ncloudflare: challenge 403\n' >&2
     exit 22 ;;
   */existing/rss/) echo '<rss><item><link>/existing/film/film/</link><watchedDate>2025-01-02</watchedDate></item></rss>' ;;
+  */existing/lists/) echo '<article class="list-summary"><h2 class="name"><a href="/existing/list/top-films/">My Top Films</a></h2></article>' ;;
+  */existing/list/top-films/) echo '<meta name="description" content="A list of 1 film compiled on Letterboxd"><time datetime="2026-01-01"></time><a href="/existing/tag/top2025/lists/">top2025</a><div data-backdrop="banner"></div><li class="posteritem"><div data-item-slug="film"></div></li>' ;;
   */stale/rss/) echo '<rss><item><link>/stale/film/new-film/</link><watchedDate>2025-01-09</watchedDate></item></rss>' ;;
   */stale/diary/films/) echo '<table><tr class="diary-entry-row" data-viewing-id="2"><td class="col-production"><h2>New Film</h2><i data-item-slug="new-film"></i></td><td class="col-releaseyear">2023</td><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/09/">9</a></td></tr><tr class="diary-entry-row" data-viewing-id="1"><td class="col-rewatch icon-status-off"><a class="daydate" href="/stale/diary/for/2025/01/02/" data-item-slug="film">2</a></td></tr></table>' ;;
   */newuser/films/by/name/) echo '<span class="avatar"><img src="pic" alt="New user"></span><li class="griditem"><div data-item-slug="film" data-item-name="Film (2024)"><img alt="Film"></div></li>' ;;
@@ -99,6 +101,8 @@ esac
         let html = fs::read_to_string(dir.join("_site/existing/index.html")).unwrap();
         assert!(html.contains(">newuser</a>"));
         assert!(!html.contains(">pending</a>"));
+        let existing_annual = fs::read_to_string(dir.join("_site/existing/2025.html")).unwrap();
+        assert!(existing_annual.contains(">My Top Films</a>"));
         let annual = fs::read_to_string(dir.join("_site/newuser/2025.html")).unwrap();
         assert!(annual.contains("Most used tags"));
         assert!(annual.contains("matinée</span><span class=\"tag-count\">1</span>"));

@@ -221,7 +221,7 @@ pub fn showcase(users: &[&str]) -> Result<()> {
 pub fn backfill(users: &[&str]) -> Result<()> {
     for user in users {
         let key = format!("{user}-extras");
-        let mut extra = read(&key)?;
+        let mut extra = read(&key).unwrap_or(json!({}));
         extra["lists"] = published(user)?;
         save(&key, &extra)?;
     }

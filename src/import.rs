@@ -338,6 +338,14 @@ pub fn sync(users: &[&str], require_refresh: bool) -> Result<()> {
     }
     drop(cat);
     nano()?;
+    for &user in users {
+        if !full.contains(&user)
+            && has_snapshot(user)?
+            && let Err(e) = features::backfill(&[user])
+        {
+            eprintln!("{user}: list refresh failed: {e}");
+        }
+    }
     if full.is_empty() {
         return Ok(());
     }
